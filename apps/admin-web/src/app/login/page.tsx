@@ -1,19 +1,67 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { setTokens } from '@/lib/api';
-import { setAuthUser } from '@/lib/authSession';
+import {
+  clearTokens,
+  getRememberMe,
+  getTokens,
+  refreshSession,
+  setTokens,
+} from '@/lib/api';
+import { clearAuthUser, setAuthUser } from '@/lib/authSession';
 import type { LoginResponse } from '@isp/shared';
 
 export default function LoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [bootstrapping, setBootstrapping] = useState(true);
 
-  async function onSubmit(e: FormEvent) {
+  /** إزالة بيانات دخلت الرابط بمحاولات GET سابقة */
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!window.location.search) return;
+    router.replace('/login');
+  }, [router]);
+
+  /** دخول تلقائي عبر refresh token إن وُجد */
+  useEffect(() => {
+    let cancelled = false;
+
+    async function tryTokenLogin() {
+      setRememberMe(getRememberMe());
+      const existing = getTokens();
+      if (!existing?.refreshToken) {
+        if (!cancelled) setBootstrapping(false);
+        return;
+      }
+
+      const result = await refreshSession();
+      if (cancelled) return;
+
+      if (!result?.tokens) {
+        clearAuthUser();
+        setBootstrapping(false);
+        return;
+      }
+
+      if (result.user) {
+        setAuthUser(result.user);
+      }
+      router.replace('/');
+    }
+
+    void tryTokenLogin();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError(null);
@@ -21,7 +69,7 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, rememberMe }),
       });
       const data = (await res.json().catch(() => null)) as
         | (LoginResponse & { message?: string | string[] })
@@ -35,14 +83,27 @@ export default function LoginPage() {
       if (!data?.tokens) {
         throw new Error('استجابة غير صالحة من الخادم');
       }
-      setTokens(data.tokens);
-      if (data.user) setAuthUser(data.user);
+      setTokens(data.tokens, { remember: rememberMe });
+      if (data.user) setAuthUser(data.user, { remember: rememberMe });
       router.replace('/');
     } catch (err) {
+      clearTokens();
+      clearAuthUser();
       setError(err instanceof Error ? err.message : 'حدث خطأ');
     } finally {
       setLoading(false);
     }
+  }
+
+  if (bootstrapping) {
+    return (
+      <div className="login-wrap">
+        <div className="login-card">
+          <h1>ISP Admin</h1>
+          <p>جاري التحقق من الجلسة…</p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -51,7 +112,12 @@ export default function LoginPage() {
         <h1>ISP Admin</h1>
         <p>تسجيل الدخول إلى لوحة الإدارة — المرحلة أ</p>
         {error ? <div className="error">{error}</div> : null}
-        <form className="form" onSubmit={onSubmit}>
+        <form
+          className="form"
+          method="post"
+          action="/login"
+          onSubmit={onSubmit}
+        >
           <label>
             اسم المستخدم
             <input
@@ -72,6 +138,15 @@ export default function LoginPage() {
               name="password"
               required
             />
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              name="rememberMe"
+            />
+            تذكرني 
           </label>
           <button className="btn" type="submit" disabled={loading}>
             {loading ? 'جاري الدخول...' : 'دخول'}

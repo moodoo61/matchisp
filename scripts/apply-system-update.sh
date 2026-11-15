@@ -10,6 +10,7 @@ mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/system-update.log"
 STATUS_FILE="$LOG_DIR/system-update-status.json"
 STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+UPDATE_PID="$$"
 
 # إعادة توجيه كل المخرجات للسجل بعد تعريف دوال الحالة
 exec >>"$LOG_FILE" 2>&1
@@ -44,17 +45,30 @@ write_status() {
   "updatedAt": "$updated",
   "finishedAt": $finished_json,
   "error": $error_json,
+  "pid": $UPDATE_PID,
   "logPath": "var/logs/system-update.log"
 }
 EOF
 }
 
 fail_update() {
-  trap - ERR
+  trap - ERR EXIT INT TERM
   local msg="$1"
   echo "فشل: $msg"
   write_status "failed" false "$msg" "$msg" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   exit 1
+}
+
+on_unexpected_exit() {
+  local code=$?
+  # لا نكتب failed إذا خرجنا بنجاح أو بعد fail_update
+  if [[ "$code" -eq 0 ]]; then
+    return 0
+  fi
+  if [[ -f "$STATUS_FILE" ]] && grep -qE '"phase": "(done|failed)"' "$STATUS_FILE" 2>/dev/null; then
+    return 0
+  fi
+  fail_update "توقّف التحديث بشكل غير متوقع (رمز الخروج $code، سطر ${BASH_LINENO[0]:-?})"
 }
 
 append_missing_env_keys() {
@@ -72,9 +86,7 @@ append_missing_env_keys() {
 
   local key value appended=0
   while IFS= read -r line || [[ -n "$line" ]]; do
-    # تجاهل التعليقات والأسطر الفارغة
     [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
-    # فقط مفاتيح DATABASE_URL_*
     [[ "$line" =~ ^DATABASE_URL_[A-Z0-9_]+= ]] || continue
     key="${line%%=*}"
     if grep -qE "^${key}=" "$envfile" 2>/dev/null; then
@@ -92,8 +104,10 @@ append_missing_env_keys() {
 }
 
 trap 'fail_update "توقّف غير متوقع أثناء تطبيق التحديث (سطر ${LINENO})"' ERR
+trap on_unexpected_exit EXIT
+trap 'fail_update "أُلغي التحديث (إشارة إيقاف)"' INT TERM
 
-echo "==== $(date -Is) بدء تطبيق ما بعد التحديث ===="
+echo "==== $(date -Is) بدء تطبيق ما بعد التحديث (pid=$UPDATE_PID) ===="
 write_status "install" true "جارٍ تثبيت الاعتماديات…"
 
 if [[ -f "$ROOT/.env" ]]; then
@@ -114,7 +128,6 @@ write_status "env" true "جارٍ إلحاق مفاتيح البيئة النا�
 echo "إلحاق DATABASE_URL_* الناقصة من .env.example..."
 append_missing_env_keys
 
-# إعادة تحميل .env بعد الإلحاق
 if [[ -f "$ROOT/.env" ]]; then
   set -a
   # shellcheck disable=SC1091
@@ -138,34 +151,51 @@ write_status "migrate" true "جارٍ ترحيل قواعد البيانات…"
 echo "prisma migrate..."
 pnpm --filter @isp/api prisma:migrate || fail_update "فشل prisma migrate — لم تُعد تشغيل الخدمات"
 
-write_status "restart" true "جارٍ إعادة تشغيل الخدمات…"
+# مهم: نسجّل النجاح قبل إعادة التشغيل لأن restart يقتل العملية
+# وقد تبقى الحالة عالقة على «restart» إلى الأبد.
+write_status "restart" true "اكتملت خطوات التثبيت — جارٍ إعادة تشغيل الخدمات…"
 
+RESTART_MODE=""
 if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files tsetisp.service >/dev/null 2>&1; then
   if systemctl is-enabled --quiet tsetisp.service 2>/dev/null || systemctl is-active --quiet tsetisp.service 2>/dev/null; then
-    echo "إعادة تشغيل خدمة tsetisp..."
-    if systemctl restart tsetisp.service; then
-      write_status "done" true "اكتمل التحديث وأُعيد تشغيل tsetisp" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-      echo "==== $(date -Is) انتهى (systemd) ===="
-      exit 0
-    fi
-    fail_update "فشل إعادة تشغيل tsetisp.service"
+    RESTART_MODE="systemd"
   fi
 fi
 
-if [[ -x "$ROOT/dev.sh" ]]; then
+if [[ -z "$RESTART_MODE" && -x "$ROOT/dev.sh" ]]; then
+  RESTART_MODE="devsh"
+fi
+
+if [[ "$RESTART_MODE" == "systemd" ]]; then
+  write_status "done" true "اكتمل التحديث — جارٍ إعادة تشغيل tsetisp" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "إعادة تشغيل خدمة tsetisp..."
+  trap - ERR EXIT INT TERM
+  if systemctl restart tsetisp.service; then
+    echo "==== $(date -Is) انتهى (systemd) ===="
+    exit 0
+  fi
+  # إن فشل restart بعد كتابة done: نحدّث الحالة إن أمكن
+  write_status "failed" false "فشل إعادة تشغيل tsetisp.service" "فشل إعادة تشغيل tsetisp.service" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  exit 1
+fi
+
+if [[ "$RESTART_MODE" == "devsh" ]]; then
+  write_status "done" true "اكتمل التحديث — جارٍ إعادة التشغيل عبر dev.sh" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "إعادة تشغيل عبر ./dev.sh restart..."
+  trap - ERR EXIT INT TERM
   set +e
   bash "$ROOT/dev.sh" restart
   rc=$?
   set -e
   if [[ $rc -eq 0 ]]; then
-    write_status "done" true "اكتمل التحديث وأُعيد التشغيل عبر dev.sh" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "==== $(date -Is) انتهى (dev.sh) ===="
     exit 0
   fi
-  fail_update "فشل ./dev.sh restart (رمز $rc)"
+  write_status "failed" false "فشل ./dev.sh restart (رمز $rc)" "فشل ./dev.sh restart (رمز $rc)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  exit 1
 fi
 
 write_status "done" true "اكتمل التحديث — أعد التشغيل يدوياً إن لزم" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+trap - ERR EXIT INT TERM
 echo "لا توجد خدمة معروفة لإعادة التشغيل — أعد التشغيل يدوياً"
 echo "==== $(date -Is) انتهى بدون إعادة تشغيل ===="

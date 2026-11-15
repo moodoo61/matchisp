@@ -97,7 +97,11 @@ export class AuthService {
   async login(
     username: string,
     password: string,
-    meta?: { ipAddress?: string; userAgent?: string },
+    meta?: {
+      ipAddress?: string;
+      userAgent?: string;
+      rememberMe?: boolean;
+    },
   ): Promise<LoginResponse> {
     const user = await this.prisma.user.findUnique({ where: { username } });
     if (!user || user.status !== 'ACTIVE') {
@@ -109,6 +113,7 @@ export class AuthService {
       throw new UnauthorizedException('بيانات الدخول غير صحيحة');
     }
 
+    // refresh بمدة JWT_REFRESH_TTL (افتراضي 7 أيام) — الواجهة تقرر التخزين الدائم
     const tokens = await this.issueTokens(user.id, user.username, meta);
     const authUser = await this.buildAuthUser(user.id);
 
@@ -119,11 +124,16 @@ export class AuthService {
       resourceId: user.id,
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
+      metadata: { rememberMe: meta?.rememberMe ?? false },
     });
 
     return { user: authUser, tokens };
   }
 
+  /**
+   * دخول عبر التوكن: يُلغى الـ refresh الحالي ويُصدر زوجاً جديداً
+   * بمدة أسبوع من الآن (انزلاق). إن مضى أسبوع بلا استخدام يُرفض.
+   */
   async refresh(
     refreshToken: string,
     meta?: { ipAddress?: string; userAgent?: string },
@@ -146,6 +156,12 @@ export class AuthService {
     });
 
     if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
+      if (stored && !stored.revokedAt && stored.expiresAt < new Date()) {
+        await this.prisma.refreshToken.update({
+          where: { id: stored.id },
+          data: { revokedAt: new Date() },
+        });
+      }
       throw new UnauthorizedException('رمز التحديث منتهي أو ملغى');
     }
 

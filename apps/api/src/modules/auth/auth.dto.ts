@@ -1,5 +1,5 @@
-import { IsString, MinLength } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class LoginDto {
   @ApiProperty({ example: 'admin' })
@@ -11,6 +11,12 @@ export class LoginDto {
   @IsString()
   @MinLength(6)
   password!: string;
+
+  /** تُدار مدة الجلسة في الواجهة؛ التوكن يبقى 7 أيام مع تجديد منزلق عند الاستخدام */
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  rememberMe?: boolean;
 }
 
 export class RefreshDto {

@@ -16,3 +16,9 @@ export function checkForUpdates() {
 export function applyUpdates() {
   return api<ApplyUpdateResult>('/settings/updates/apply', { method: 'POST' });
 }
+
+export function resetUpdateJob() {
+  return api<UpdateJobStatus>('/settings/updates/job/reset', {
+    method: 'POST',
+  });
+}

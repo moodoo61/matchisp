@@ -7,6 +7,7 @@ import {
   checkForUpdates,
   getUpdateJob,
   getUpdateStatus,
+  resetUpdateJob,
 } from '@/features/settings/updates/api';
 import type {
   UpdateJobPhase,
@@ -122,12 +123,21 @@ export function UpdatesCard() {
       ) {
         lastActivePhaseRef.current = next.phase;
       }
+      if (next.recovered && notifiedRef.current !== 'failed') {
+        notifiedRef.current = 'failed';
+        toast.error(
+          next.error ||
+            next.message ||
+            'أُغلقت مهمة تحديث عالقة تلقائياً',
+        );
+        setPolling(false);
+      }
       setJob(next);
       return next;
     } catch {
       return null;
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     if (!canRead) return;
@@ -216,6 +226,32 @@ export function UpdatesCard() {
     }
   }
 
+  async function onResetJob() {
+    if (!canApply) return;
+    if (
+      !confirm(
+        'إعادة ضبط حالة التحديث؟ استخدمها إذا بقي الزر «جارٍ التطبيق…» بعد توقف أو إعادة تشغيل.',
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const next = await notifyMutation(toast, () => resetUpdateJob(), {
+        success: 'تم إعادة ضبط حالة التحديث',
+        error: 'تعذر إعادة ضبط الحالة',
+      });
+      setJob(next);
+      setPolling(false);
+      notifiedRef.current = 'failed';
+      await reload();
+    } catch {
+      /* toast */
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!canRead) {
     return (
       <TaskCard title="التحديث">
@@ -259,6 +295,16 @@ export function UpdatesCard() {
               onClick={() => void onApply()}
             >
               {jobRunning ? 'جارٍ التطبيق…' : 'تنزيل التحديثات'}
+            </button>
+          ) : null}
+          {canApply && (jobRunning || job?.phase === 'failed') ? (
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={busy || checking}
+              onClick={() => void onResetJob()}
+            >
+              إعادة ضبط الحالة
             </button>
           ) : null}
         </div>

@@ -55,6 +55,7 @@ export function MatchModal({ state, onClose, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isNew = state === 'new';
+  const isSynced = !!(state && state !== 'new' && state.externalId);
 
   useEffect(() => {
     if (!state) return;
@@ -85,19 +86,28 @@ export function MatchModal({ state, onClose, onSaved }: Props) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const payload: SportMatchInput = {
-      tournament: form.tournament.trim(),
-      homeTeamId: form.homeTeamId,
-      awayTeamId: form.awayTeamId,
-      channelId: form.channelId,
-      kickoffAt: partsToIso(form.kickoff),
-    };
     try {
       if (state === 'new') {
+        const payload: SportMatchInput = {
+          tournament: form.tournament.trim(),
+          homeTeamId: form.homeTeamId,
+          awayTeamId: form.awayTeamId,
+          channelId: form.channelId,
+          kickoffAt: partsToIso(form.kickoff),
+        };
         await notifyMutation(toast, () => createSportMatch(payload), {
           success: 'تمت إضافة المباراة',
         });
       } else if (state) {
+        const payload = isSynced
+          ? { channelId: form.channelId }
+          : {
+              tournament: form.tournament.trim(),
+              homeTeamId: form.homeTeamId,
+              awayTeamId: form.awayTeamId,
+              channelId: form.channelId,
+              kickoffAt: partsToIso(form.kickoff),
+            };
         await notifyMutation(toast, () => updateSportMatch(state.id, payload), {
           success: 'تم تعديل المباراة',
         });
@@ -141,6 +151,7 @@ export function MatchModal({ state, onClose, onSaved }: Props) {
             onChange={(e) => setForm({ ...form, tournament: e.target.value })}
             required
             minLength={2}
+            disabled={isSynced || busy}
           />
         </label>
         <label>
@@ -149,6 +160,7 @@ export function MatchModal({ state, onClose, onSaved }: Props) {
             value={form.homeTeamId}
             onChange={(e) => setForm({ ...form, homeTeamId: e.target.value })}
             required
+            disabled={isSynced || busy}
           >
             <option value="">— اختر —</option>
             {teams.map((t) => (
@@ -164,6 +176,7 @@ export function MatchModal({ state, onClose, onSaved }: Props) {
             value={form.awayTeamId}
             onChange={(e) => setForm({ ...form, awayTeamId: e.target.value })}
             required
+            disabled={isSynced || busy}
           >
             <option value="">— اختر —</option>
             {teams.map((t) => (
@@ -176,7 +189,7 @@ export function MatchModal({ state, onClose, onSaved }: Props) {
 
         <MatchKickoffField
           value={form.kickoff}
-          disabled={busy}
+          disabled={isSynced || busy}
           onChange={(kickoff) => setForm({ ...form, kickoff })}
         />
 
@@ -186,6 +199,7 @@ export function MatchModal({ state, onClose, onSaved }: Props) {
             value={form.channelId}
             onChange={(e) => setForm({ ...form, channelId: e.target.value })}
             required
+            disabled={busy}
           >
             <option value="">— اختر —</option>
             {channels.map((c) => (
@@ -195,34 +209,6 @@ export function MatchModal({ state, onClose, onSaved }: Props) {
             ))}
           </select>
         </label>
-
-        {state && state !== 'new' && state.externalId ? (
-          <div className="sports-match-sync-meta">
-            <p className="muted" style={{ margin: 0 }}>
-              مباراة مزامَنة من المصدر الخارجي
-              {state.status ? ` · الحالة: ${state.status}` : ''}
-              {state.homeGoals != null || state.awayGoals != null
-                ? ` · النتيجة: ${state.homeGoals ?? 0} – ${state.awayGoals ?? 0}`
-                : ''}
-            </p>
-            {state.channelLabels?.length ? (
-              <p className="muted" style={{ margin: 0 }}>
-                قنوات المصدر: {state.channelLabels.join(' · ')}
-              </p>
-            ) : null}
-            {Array.isArray(state.goalsJson) && state.goalsJson.length ? (
-              <ul className="sports-match-goals">
-                {state.goalsJson.map((goal, idx) => (
-                  <li key={`${goal.minuteLabel}-${goal.player}-${idx}`}>
-                    <strong>{goal.minuteLabel}</strong> {goal.player}
-                    {goal.assist ? ` (مساعدة: ${goal.assist})` : ''}
-                    {goal.detail ? ` — ${goal.detail}` : ''}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
       </form>
     </Modal>
   );

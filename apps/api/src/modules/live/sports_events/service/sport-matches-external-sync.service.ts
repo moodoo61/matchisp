@@ -287,13 +287,17 @@ export class SportMatchesExternalSyncService {
 
       const existing = await this.prisma.sportMatch.findUnique({
         where: { externalId },
-        select: { id: true },
+        select: { id: true, channelId: true },
       });
 
       if (existing) {
+        const { channelId: _ignored, ...syncData } = data;
         await this.prisma.sportMatch.update({
           where: { id: existing.id },
-          data,
+          data: {
+            ...syncData,
+            ...(existing.channelId ? {} : { channelId: data.channelId }),
+          },
         });
         updated += 1;
       } else {

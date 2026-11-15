@@ -4,10 +4,11 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { spawn, execFile } from 'child_process';
-import { appendFileSync, existsSync } from 'fs';
+import { spawn, execFile, execFileSync } from 'child_process';
+import { appendFileSync, existsSync, openSync } from 'fs';
 import { readFile, writeFile, mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
 import { promisify } from 'util';
@@ -78,9 +79,12 @@ export type UpdateJobStatus = {
   updatedAt: string | null;
   finishedAt: string | null;
   error: string | null;
+  pid: number | null;
   logPath: string;
   logTail: string;
   running: boolean;
+  /** true إذا أُغلقت مهمة عالقة تلقائياً */
+  recovered?: boolean;
 };
 
 const ACTIVE_JOB_PHASES = new Set<UpdateJobPhase>([
@@ -97,13 +101,35 @@ const ACTIVE_JOB_PHASES = new Set<UpdateJobPhase>([
 
 const GIT_TIMEOUT_MS = 120_000;
 const LOG_TAIL_BYTES = 8_000;
+/** إن اختفت عملية التحديث ولم تُحدَّث الحالة خلال هذه المدة → فشل */
+const STALE_WITHOUT_PROCESS_MS = 90_000;
+/** مهلة قصوى لأي مهمة تحديث نشطة */
+const ABSOLUTE_JOB_TIMEOUT_MS = 90 * 60_000;
+/** مهلة قصيرة لمرحلة pulling/queued داخل Nest فقط */
+const PULLING_STALE_MS = 2 * 60_000;
 
 @Injectable()
-export class UpdatesService {
+export class UpdatesService implements OnModuleInit {
   private readonly logger = new Logger(UpdatesService.name);
   private busy = false;
 
   constructor(private readonly audit: AuditService) {}
+
+  async onModuleInit() {
+    try {
+      const repoRoot = await this.resolveRepoRoot();
+      const job = await this.readJobStatus(repoRoot, { reconcile: true });
+      if (job.recovered) {
+        this.logger.warn(
+          `أُغلقت مهمة تحديث عالقة عند الإقلاع (phase كان نشطاً): ${job.message}`,
+        );
+      }
+    } catch (err) {
+      this.logger.warn(
+        `تعذر فحص مهمة التحديث عند الإقلاع: ${err instanceof Error ? err.message : err}`,
+      );
+    }
+  }
 
   async getStatus(options?: { fetch?: boolean }): Promise<UpdateStatus> {
     const repoRoot = await this.resolveRepoRoot();
@@ -142,7 +168,46 @@ export class UpdatesService {
 
   async getJob(): Promise<UpdateJobStatus> {
     const repoRoot = await this.resolveRepoRoot();
-    return this.readJobStatus(repoRoot);
+    return this.readJobStatus(repoRoot, { reconcile: true });
+  }
+
+  /** إلغاء مهمة عالقة أو إنهاء حالة فاشلة للسماح بتحديث جديد */
+  async resetJob(actorId: string): Promise<UpdateJobStatus> {
+    const repoRoot = await this.resolveRepoRoot();
+    const current = await this.readJobStatus(repoRoot, { reconcile: true });
+
+    if (current.pid && this.isPidAlive(current.pid)) {
+      try {
+        process.kill(current.pid, 'SIGTERM');
+      } catch {
+        /* قد تكون انتهت للتو */
+      }
+    }
+
+    const now = new Date().toISOString();
+    await this.writeJobStatus(repoRoot, {
+      phase: 'failed',
+      ok: false,
+      message: 'أُلغي التحديث يدوياً وأُعيد ضبط الحالة',
+      startedAt: current.startedAt,
+      updatedAt: now,
+      finishedAt: now,
+      error: 'أُلغي التحديث يدوياً وأُعيد ضبط الحالة',
+      pid: null,
+    });
+
+    await this.audit.log({
+      actorId,
+      action: 'reset',
+      resource: 'settings.updates',
+      resourceId: current.phase,
+      metadata: {
+        previousPhase: current.phase,
+        previousPid: current.pid,
+      },
+    });
+
+    return this.readJobStatus(repoRoot, { reconcile: false });
   }
 
   async apply(actorId: string): Promise<ApplyUpdateResult> {
@@ -151,9 +216,13 @@ export class UpdatesService {
     }
 
     const repoRoot = await this.resolveRepoRoot();
-    const existingJob = await this.readJobStatus(repoRoot);
+    const existingJob = await this.readJobStatus(repoRoot, {
+      reconcile: true,
+    });
     if (existingJob.running) {
-      throw new ConflictException('عملية تحديث جارية بالفعل');
+      throw new ConflictException(
+        'عملية تحديث جارية بالفعل — إن كانت عالقة استخدم «إعادة ضبط الحالة»',
+      );
     }
 
     this.busy = true;
@@ -167,6 +236,7 @@ export class UpdatesService {
         updatedAt: startedAt,
         finishedAt: null,
         error: null,
+        pid: process.pid,
       });
 
       const before = await this.getStatus({ fetch: true });
@@ -219,6 +289,7 @@ export class UpdatesService {
         updatedAt: queuedAt,
         finishedAt: null,
         error: null,
+        pid: process.pid,
       });
       // فوراً — لا setTimeout: nest --watch يُعاد بعد git pull ويلغي المؤقتات
       await this.launchPostUpdate(before.repoRoot, startedAt);
@@ -295,17 +366,14 @@ export class UpdatesService {
 
     this.logger.warn(`إطلاق ما بعد التحديث فوراً: ${script}`);
     try {
-      // nohup + detached حتى لا تُقتل العملية عند إعادة تشغيل nest --watch
-      const child = spawn(
-        'bash',
-        ['-c', `nohup bash "${script}" </dev/null >>"${logPath}" 2>&1 &`],
-        {
-          cwd: repoRoot,
-          detached: true,
-          stdio: 'ignore',
-          env: process.env,
-        },
-      );
+      // detached + stdio على ملف السجل مباشرة مع PID حقيقي يمكن تتبعه
+      const logFd = openSync(logPath, 'a');
+      const child = spawn('bash', [script], {
+        cwd: repoRoot,
+        detached: true,
+        stdio: ['ignore', logFd, logFd],
+        env: process.env,
+      });
       child.on('error', (err) => {
         this.logger.error(`فشل تشغيل سكربت التحديث: ${err.message}`);
         void this.failJob(
@@ -324,6 +392,7 @@ export class UpdatesService {
         updatedAt: new Date().toISOString(),
         finishedAt: null,
         error: null,
+        pid: child.pid ?? null,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -350,12 +419,13 @@ export class UpdatesService {
       updatedAt: now,
       finishedAt: null,
       error: null,
+      pid: null,
     });
   }
 
   private async failJob(
     repoRoot: string,
-    startedAt: string,
+    startedAt: string | null,
     error: string,
   ) {
     const now = new Date().toISOString();
@@ -367,6 +437,7 @@ export class UpdatesService {
       updatedAt: now,
       finishedAt: now,
       error,
+      pid: null,
     });
   }
 
@@ -380,18 +451,23 @@ export class UpdatesService {
       updatedAt: string | null;
       finishedAt: string | null;
       error: string | null;
+      pid?: number | null;
     },
   ) {
     const path = this.statusFilePath(repoRoot);
     await mkdir(dirname(path), { recursive: true });
     const payload = {
       ...data,
+      pid: data.pid ?? null,
       logPath: 'var/logs/system-update.log',
     };
     await writeFile(path, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
   }
 
-  private async readJobStatus(repoRoot: string): Promise<UpdateJobStatus> {
+  private async readJobStatus(
+    repoRoot: string,
+    options?: { reconcile?: boolean },
+  ): Promise<UpdateJobStatus> {
     const statusPath = this.statusFilePath(repoRoot);
     const logPath = this.logFilePath(repoRoot);
     let logTail = '';
@@ -404,26 +480,35 @@ export class UpdatesService {
       }
     }
 
+    const idle = (): UpdateJobStatus => ({
+      phase: 'idle',
+      ok: true,
+      message: 'لا توجد مهمة تحديث جارية',
+      startedAt: null,
+      updatedAt: null,
+      finishedAt: null,
+      error: null,
+      pid: null,
+      logPath: 'var/logs/system-update.log',
+      logTail,
+      running: false,
+    });
+
     if (!existsSync(statusPath)) {
-      return {
-        phase: 'idle',
-        ok: true,
-        message: 'لا توجد مهمة تحديث جارية',
-        startedAt: null,
-        updatedAt: null,
-        finishedAt: null,
-        error: null,
-        logPath: 'var/logs/system-update.log',
-        logTail,
-        running: false,
-      };
+      return idle();
     }
 
     try {
       const raw = await readFile(statusPath, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<UpdateJobStatus>;
+      const parsed = JSON.parse(raw) as Partial<UpdateJobStatus> & {
+        pid?: number | null;
+      };
       const phase = (parsed.phase ?? 'idle') as UpdateJobPhase;
-      return {
+      const pid =
+        typeof parsed.pid === 'number' && Number.isFinite(parsed.pid)
+          ? parsed.pid
+          : null;
+      const job: UpdateJobStatus = {
         phase,
         ok: parsed.ok !== false,
         message: parsed.message ?? '',
@@ -431,26 +516,105 @@ export class UpdatesService {
         updatedAt: parsed.updatedAt ?? null,
         finishedAt: parsed.finishedAt ?? null,
         error: parsed.error ?? null,
+        pid,
         logPath: parsed.logPath ?? 'var/logs/system-update.log',
         logTail,
         running: ACTIVE_JOB_PHASES.has(phase),
       };
+
+      if (options?.reconcile !== false && job.running) {
+        return this.reconcileActiveJob(repoRoot, job);
+      }
+      return job;
     } catch (err) {
       this.logger.warn(
         `تعذر قراءة حالة مهمة التحديث: ${err instanceof Error ? err.message : err}`,
       );
+      return idle();
+    }
+  }
+
+  private async reconcileActiveJob(
+    repoRoot: string,
+    job: UpdateJobStatus,
+  ): Promise<UpdateJobStatus> {
+    const now = Date.now();
+    const updatedMs = job.updatedAt ? Date.parse(job.updatedAt) : NaN;
+    const startedMs = job.startedAt ? Date.parse(job.startedAt) : NaN;
+    const ageFromUpdate = Number.isFinite(updatedMs) ? now - updatedMs : now;
+    const ageFromStart = Number.isFinite(startedMs) ? now - startedMs : now;
+
+    const pidAlive = job.pid != null ? this.isPidAlive(job.pid) : false;
+    const scriptAlive = this.isUpdateScriptRunning();
+    const processAlive = pidAlive || scriptAlive;
+
+    // مرحلة pulling/queued داخل Nest — إن لم تعد العملية مشغولة وطال الوقت
+    if (job.phase === 'pulling' || job.phase === 'queued') {
+      const nestStillBusy = this.busy && job.phase === 'pulling';
+      if (!nestStillBusy && !scriptAlive && ageFromUpdate > PULLING_STALE_MS) {
+        const msg =
+          'توقّف التحديث أثناء التنزيل/الإطلاق — أُعيد ضبط الحالة تلقائياً';
+        await this.failJob(repoRoot, job.startedAt, msg);
+        return {
+          ...(await this.readJobStatus(repoRoot, { reconcile: false })),
+          recovered: true,
+        };
+      }
+      return job;
+    }
+
+    if (!processAlive && ageFromUpdate > STALE_WITHOUT_PROCESS_MS) {
+      const msg =
+        'توقّفت عملية التحديث بشكل غير متوقع (لا توجد عملية نشطة بعد إعادة التشغيل أو الانهيار). أُغلقت المهمة تلقائياً.';
+      this.logger.warn(msg);
+      await this.failJob(repoRoot, job.startedAt, msg);
       return {
-        phase: 'idle',
-        ok: true,
-        message: 'لا توجد مهمة تحديث جارية',
-        startedAt: null,
-        updatedAt: null,
-        finishedAt: null,
-        error: null,
-        logPath: 'var/logs/system-update.log',
-        logTail,
-        running: false,
+        ...(await this.readJobStatus(repoRoot, { reconcile: false })),
+        recovered: true,
       };
+    }
+
+    if (ageFromStart > ABSOLUTE_JOB_TIMEOUT_MS) {
+      const msg =
+        'انتهت مهلة التحديث (تجاوزت 90 دقيقة) — أُغلقت المهمة تلقائياً';
+      this.logger.warn(msg);
+      if (job.pid && this.isPidAlive(job.pid)) {
+        try {
+          process.kill(job.pid, 'SIGTERM');
+        } catch {
+          /* ignore */
+        }
+      }
+      await this.failJob(repoRoot, job.startedAt, msg);
+      return {
+        ...(await this.readJobStatus(repoRoot, { reconcile: false })),
+        recovered: true,
+      };
+    }
+
+    return job;
+  }
+
+  private isPidAlive(pid: number): boolean {
+    if (!pid || pid <= 0) return false;
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private isUpdateScriptRunning(): boolean {
+    try {
+      const out = execFileSync(
+        'pgrep',
+        ['-f', 'scripts/apply-system-update\\.sh'],
+        { encoding: 'utf8' },
+      );
+      return out.trim().length > 0;
+    } catch {
+      return false;
     }
   }
 

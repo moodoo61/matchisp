@@ -1,7 +1,9 @@
 /**
  * جلسة المستخدم وصلاحياته في المتصفح.
+ * تتبع نفس مخزن «تذكرني» المستخدم للتوكنات.
  */
 import type { AuthUser } from '@isp/shared';
+import { getRememberMe } from '@/lib/api';
 
 const USER_KEY = 'isp_auth_user';
 /** يُبث عند تغيّر المستخدم المخزَّن حتى تُحدَّث الصلاحيات في الواجهة */
@@ -12,24 +14,42 @@ function emitAuthUserChanged() {
   window.dispatchEvent(new Event(AUTH_USER_CHANGED_EVENT));
 }
 
-export function getAuthUser(): AuthUser | null {
-  if (typeof window === 'undefined') return null;
-  const raw = localStorage.getItem(USER_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as AuthUser;
-  } catch {
-    return null;
-  }
+function stores(): Storage[] {
+  if (typeof window === 'undefined') return [];
+  return [localStorage, sessionStorage];
 }
 
-export function setAuthUser(user: AuthUser) {
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
+export function getAuthUser(): AuthUser | null {
+  if (typeof window === 'undefined') return null;
+  for (const store of stores()) {
+    const raw = store.getItem(USER_KEY);
+    if (!raw) continue;
+    try {
+      return JSON.parse(raw) as AuthUser;
+    } catch {
+      store.removeItem(USER_KEY);
+    }
+  }
+  return null;
+}
+
+export function setAuthUser(
+  user: AuthUser,
+  options?: { remember?: boolean },
+) {
+  const remember =
+    options?.remember !== undefined ? options.remember : getRememberMe();
+  const primary = remember ? localStorage : sessionStorage;
+  const secondary = remember ? sessionStorage : localStorage;
+  primary.setItem(USER_KEY, JSON.stringify(user));
+  secondary.removeItem(USER_KEY);
   emitAuthUserChanged();
 }
 
 export function clearAuthUser() {
-  localStorage.removeItem(USER_KEY);
+  for (const store of stores()) {
+    store.removeItem(USER_KEY);
+  }
   emitAuthUserChanged();
 }
 

@@ -29,6 +29,7 @@ export class AuthController {
     return this.auth.login(dto.username, dto.password, {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
+      rememberMe: dto.rememberMe,
     });
   }
 

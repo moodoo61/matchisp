@@ -61,7 +61,9 @@ export type UpdateJobStatus = {
   updatedAt: string | null;
   finishedAt: string | null;
   error: string | null;
+  pid: number | null;
   logPath: string;
   logTail: string;
   running: boolean;
+  recovered?: boolean;
 };

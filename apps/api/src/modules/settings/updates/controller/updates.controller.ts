@@ -26,6 +26,12 @@ export class UpdatesController {
     return this.updates.getJob();
   }
 
+  @Post('job/reset')
+  @RequirePermissions(PERMISSIONS.SETTINGS_UPDATES_APPLY)
+  resetJob(@CurrentUser() user: RequestUser) {
+    return this.updates.resetJob(user.id);
+  }
+
   @Post('check')
   @RequirePermissions(PERMISSIONS.SETTINGS_UPDATES_READ)
   check(@CurrentUser() user: RequestUser) {

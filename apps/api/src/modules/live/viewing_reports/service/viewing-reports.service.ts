@@ -81,6 +81,10 @@ export class ViewingReportsService {
     const downloadedBytes = parseBigIntSafe(lines[6]);
     const tags = (lines[7] ?? '').trim();
 
+    if (durationSec < 60) {
+      return { ok: true, skipped: true, reason: 'duration_below_one_minute' };
+    }
+
     const row = await this.prisma.viewingSessionReport.create({
       data: {
         sessionId,

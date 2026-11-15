@@ -11,29 +11,88 @@ export type Tokens = {
   refreshToken: string;
 };
 
+export type TokenPersistOptions = {
+  remember?: boolean;
+};
+
 const ACCESS_KEY = 'isp_access_token';
 const REFRESH_KEY = 'isp_refresh_token';
+const REMEMBER_KEY = 'isp_remember_me';
+
+function tokenStores(): Storage[] {
+  if (typeof window === 'undefined') return [];
+  return [localStorage, sessionStorage];
+}
+
+function preferredStore(remember: boolean): Storage {
+  return remember ? localStorage : sessionStorage;
+}
+
+function otherStore(remember: boolean): Storage {
+  return remember ? sessionStorage : localStorage;
+}
+
+/** هل الجلسة محفوظة عبر تذكرني (localStorage) */
+export function getRememberMe(): boolean {
+  if (typeof window === 'undefined') return true;
+  const flag = localStorage.getItem(REMEMBER_KEY);
+  if (flag === '0') return false;
+  if (flag === '1') return true;
+  // توافق مع جلسات قديمة كانت في localStorage فقط
+  if (localStorage.getItem(REFRESH_KEY)) return true;
+  if (sessionStorage.getItem(REFRESH_KEY)) return false;
+  return true;
+}
 
 export function getTokens(): Tokens | null {
   if (typeof window === 'undefined') return null;
-  const accessToken = localStorage.getItem(ACCESS_KEY);
-  const refreshToken = localStorage.getItem(REFRESH_KEY);
-  if (!accessToken || !refreshToken) return null;
-  return { accessToken, refreshToken };
+  for (const store of tokenStores()) {
+    const accessToken = store.getItem(ACCESS_KEY);
+    const refreshToken = store.getItem(REFRESH_KEY);
+    if (accessToken && refreshToken) {
+      return { accessToken, refreshToken };
+    }
+  }
+  return null;
 }
 
-export function setTokens(tokens: Tokens) {
-  localStorage.setItem(ACCESS_KEY, tokens.accessToken);
-  localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
+export function setTokens(
+  tokens: Tokens,
+  options?: TokenPersistOptions,
+) {
+  const remember =
+    options?.remember !== undefined ? options.remember : getRememberMe();
+  const store = preferredStore(remember);
+  const other = otherStore(remember);
+
+  store.setItem(ACCESS_KEY, tokens.accessToken);
+  store.setItem(REFRESH_KEY, tokens.refreshToken);
+  other.removeItem(ACCESS_KEY);
+  other.removeItem(REFRESH_KEY);
+
+  if (remember) {
+    localStorage.setItem(REMEMBER_KEY, '1');
+  } else {
+    localStorage.setItem(REMEMBER_KEY, '0');
+    sessionStorage.removeItem(REMEMBER_KEY);
+  }
 }
 
 export function clearTokens() {
-  localStorage.removeItem(ACCESS_KEY);
-  localStorage.removeItem(REFRESH_KEY);
-  // تُستدعى clearAuthUser من المستدعي عند الحاجة
+  for (const store of tokenStores()) {
+    store.removeItem(ACCESS_KEY);
+    store.removeItem(REFRESH_KEY);
+  }
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem(REMEMBER_KEY);
+  }
 }
 
-async function refreshAccess(): Promise<Tokens | null> {
+/** تجديد الجلسة عبر refresh token — يُستخدم من صفحة الدخول وapi() */
+export async function refreshSession(): Promise<{
+  tokens: Tokens;
+  user?: import('@isp/shared').AuthUser;
+} | null> {
   const current = getTokens();
   if (!current) return null;
   const res = await fetch(`${getApiBase()}/api/auth/refresh`, {
@@ -45,9 +104,17 @@ async function refreshAccess(): Promise<Tokens | null> {
     clearTokens();
     return null;
   }
-  const data = (await res.json()) as { tokens: Tokens };
+  const data = (await res.json()) as {
+    tokens: Tokens;
+    user?: import('@isp/shared').AuthUser;
+  };
   setTokens(data.tokens);
-  return data.tokens;
+  return data;
+}
+
+async function refreshAccess(): Promise<Tokens | null> {
+  const result = await refreshSession();
+  return result?.tokens ?? null;
 }
 
 export async function api<T>(

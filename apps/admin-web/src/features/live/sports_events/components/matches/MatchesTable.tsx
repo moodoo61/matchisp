@@ -27,8 +27,9 @@ function formatScore(row: SportMatch) {
 }
 
 function formatChannels(row: SportMatch) {
+  if (row.channel?.label) return row.channel.label;
   if (row.channelLabels?.length) return row.channelLabels.join(' · ');
-  return row.channel?.label ?? '—';
+  return '—';
 }
 
 export function MatchesTable({
