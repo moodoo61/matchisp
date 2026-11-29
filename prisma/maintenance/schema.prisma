@@ -218,3 +218,45 @@ model MaintenanceNotification {
   @@index([workOrderId])
   @@map("maintenance_notifications")
 }
+
+/// جهاز شبكة ميداني — يُزامَن مع المخزن كجهاز مركّب
+model NetworkDevice {
+  id                String            @id @default(uuid()) @db.Uuid
+  /// المعرف التشغيلي (مثل رمز الموقع/الجهاز)
+  code              String            @unique
+  /// النوع (ONU / Router / Switch …)
+  type              String
+  model             String            @default("")
+  serial            String            @unique
+  ipAddress         String            @default("")
+  /// معرّف DeviceUnit في db_inventory بعد المزامنة
+  inventoryDeviceId String?           @db.Uuid
+  createdByUserId   String            @db.Uuid
+  notes             String            @default("")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  changeLogs        DeviceChangeLog[]
+
+  @@index([type])
+  @@index([ipAddress])
+  @@index([createdByUserId])
+  @@index([inventoryDeviceId])
+  @@map("network_devices")
+}
+
+/// سجل تغيّرات جهاز — append-only
+model DeviceChangeLog {
+  id               String        @id @default(uuid()) @db.Uuid
+  deviceId         String        @db.Uuid
+  title            String
+  /// تاريخ الحدث كما أدخله المستخدم
+  occurredAt       DateTime
+  details          String        @default("")
+  recordedByUserId String        @db.Uuid
+  createdAt        DateTime      @default(now())
+  device           NetworkDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, occurredAt])
+  @@index([recordedByUserId])
+  @@map("device_change_logs")
+}

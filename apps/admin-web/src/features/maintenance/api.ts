@@ -2,8 +2,11 @@ import { api, apiUpload } from '@/lib/api';
 import type {
   Asset,
   AssetDetail,
+  DeviceChangeLog,
   MaintenanceMetrics,
   MaintenanceNotification,
+  NetworkDevice,
+  NetworkDeviceDetail,
   ServiceRequest,
   ServiceRequestAttachment,
   UserBrief,
@@ -41,6 +44,38 @@ export function createAsset(input: {
   notes?: string;
 }) {
   return api<Asset>('/maintenance/assets', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function listNetworkDevices() {
+  return api<NetworkDevice[]>('/maintenance/devices');
+}
+
+export function getNetworkDevice(id: string) {
+  return api<NetworkDeviceDetail>(`/maintenance/devices/${id}`);
+}
+
+export function createNetworkDevice(input: {
+  code: string;
+  type: string;
+  model?: string;
+  serial: string;
+  ipAddress?: string;
+  notes?: string;
+}) {
+  return api<NetworkDeviceDetail>('/maintenance/devices', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function createDeviceChangeLog(
+  deviceId: string,
+  input: { title: string; occurredAt: string; details?: string },
+) {
+  return api<DeviceChangeLog>(`/maintenance/devices/${deviceId}/change-logs`, {
     method: 'POST',
     body: JSON.stringify(input),
   });

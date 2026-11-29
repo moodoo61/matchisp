@@ -74,6 +74,35 @@ export type MaintenanceMetrics = {
   sampleSize: number;
 };
 
+export type NetworkDevice = {
+  id: string;
+  code: string;
+  type: string;
+  model: string;
+  serial: string;
+  ipAddress: string;
+  inventoryDeviceId: string | null;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+  changeLogsCount?: number;
+  createdBy: UserBrief | null;
+};
+
+export type DeviceChangeLog = {
+  id: string;
+  deviceId: string;
+  title: string;
+  occurredAt: string;
+  details: string;
+  createdAt: string;
+  recordedBy: UserBrief | null;
+};
+
+export type NetworkDeviceDetail = NetworkDevice & {
+  changeLogs: DeviceChangeLog[];
+};
+
 export type MaintenanceNotification = {
   id: string;
   workOrderId: string | null;

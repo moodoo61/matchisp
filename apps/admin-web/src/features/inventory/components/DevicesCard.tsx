@@ -84,12 +84,26 @@ export function DevicesCard() {
   }
 
   const columns: Column<DeviceUnit>[] = [
+    {
+      key: 'code',
+      header: 'المعرف',
+      render: (r) =>
+        r.maintenanceDeviceId ? (
+          <Link href={`/maintenance/devices/${r.maintenanceDeviceId}`}>
+            {r.code || r.serial}
+          </Link>
+        ) : (
+          r.code || '—'
+        ),
+    },
     { key: 'serial', header: 'التسلسلي', render: (r) => r.serial },
     {
-      key: 'item',
-      header: 'الصنف',
-      render: (r) => `${r.item.code} — ${r.item.name}`,
+      key: 'type',
+      header: 'النوع',
+      render: (r) => r.deviceType || r.item.name,
     },
+    { key: 'model', header: 'الموديل', render: (r) => r.model || '—' },
+    { key: 'ip', header: 'IP', render: (r) => r.ipAddress || '—' },
     {
       key: 'status',
       header: 'الحالة',
@@ -99,18 +113,6 @@ export function DevicesCard() {
       key: 'holder',
       header: 'لدى',
       render: (r) => r.holder?.name ?? (r.status === 'in_stock' ? 'المخزن' : '—'),
-    },
-    {
-      key: 'wo',
-      header: 'أمر عمل',
-      render: (r) =>
-        r.workOrderId ? (
-          <Link href={`/maintenance/work-orders/${r.workOrderId}`}>
-            فتح
-          </Link>
-        ) : (
-          '—'
-        ),
     },
     {
       key: 'updated',
@@ -189,7 +191,7 @@ export function DevicesCard() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="رقم تسلسلي أو صنف"
+              placeholder="معرف / تسلسلي / نوع / IP"
             />
           </label>
         </div>

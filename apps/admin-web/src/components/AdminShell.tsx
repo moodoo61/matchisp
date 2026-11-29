@@ -256,6 +256,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       const maintenanceChildren: NonNullable<NavItem['children']> = [
         { href: '/maintenance', label: 'البلاغات' },
         { href: '/maintenance/work-orders', label: 'أوامر العمل' },
+        { href: '/maintenance/devices', label: 'الأجهزة' },
         { href: '/maintenance/history', label: 'سجل الصيانة' },
       ];
       if (can(PERMISSIONS.MAINTENANCE_EXECUTE)) {

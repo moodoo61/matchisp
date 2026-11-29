@@ -6,7 +6,19 @@ import {
 import { PrismaInventoryService } from '../../../database/database.module';
 import { AuditService } from '../../audit/audit.service';
 import { MarkInstalledDto } from '../dto/mark-installed.dto';
+import { RegisterInstalledDeviceDto } from '../dto/register-installed-device.dto';
 import { InventoryUsersService } from './inventory-users.service';
+import { WarehouseService } from './warehouse.service';
+
+function itemCodeFromType(type: string) {
+  const slug = type
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 24);
+  return `NET-${slug || 'DEVICE'}`;
+}
 
 @Injectable()
 export class DevicesService {
@@ -14,6 +26,7 @@ export class DevicesService {
     private readonly prisma: PrismaInventoryService,
     private readonly audit: AuditService,
     private readonly users: InventoryUsersService,
+    private readonly warehouse: WarehouseService,
   ) {}
 
   async list(query: {
@@ -34,6 +47,9 @@ export class DevicesService {
           ? {
               OR: [
                 { serial: { contains: q, mode: 'insensitive' } },
+                { code: { contains: q, mode: 'insensitive' } },
+                { deviceType: { contains: q, mode: 'insensitive' } },
+                { ipAddress: { contains: q, mode: 'insensitive' } },
                 { item: { name: { contains: q, mode: 'insensitive' } } },
                 { item: { code: { contains: q, mode: 'insensitive' } } },
               ],
@@ -54,6 +70,87 @@ export class DevicesService {
     });
     if (!row) throw new NotFoundException('الجهاز غير موجود');
     const [enriched] = await this.enrichMany([row]);
+    return enriched;
+  }
+
+  /**
+   * تسجيل جهاز مركّب قادم من قسم الصيانة (بدون زيادة رصيد المخزن).
+   */
+  async registerInstalledFromMaintenance(
+    dto: RegisterInstalledDeviceDto,
+    actorId: string,
+  ) {
+    const serial = dto.serial.trim();
+    const code = dto.code.trim();
+    const type = dto.type.trim();
+    const model = (dto.model ?? '').trim();
+    const ipAddress = (dto.ipAddress ?? '').trim();
+
+    const existingSerial = await this.prisma.deviceUnit.findUnique({
+      where: { serial },
+    });
+    if (existingSerial) {
+      throw new BadRequestException(
+        `الرقم التسلسلي ${serial} مسجّل مسبقاً في المخزن`,
+      );
+    }
+
+    const existingMaint = await this.prisma.deviceUnit.findFirst({
+      where: { maintenanceDeviceId: dto.maintenanceDeviceId },
+    });
+    if (existingMaint) {
+      throw new BadRequestException('الجهاز مزامَن مسبقاً مع المخزن');
+    }
+
+    const wh = await this.warehouse.getOrCreateMain();
+    const itemCode = itemCodeFromType(type);
+
+    const device = await this.prisma.$transaction(async (tx) => {
+      let item = await tx.item.findUnique({ where: { code: itemCode } });
+      if (!item) {
+        item = await tx.item.create({
+          data: {
+            code: itemCode,
+            name: type,
+            kind: 'serialized',
+            unit: 'قطعة',
+            notes: 'صنف تلقائي لأجهزة الشبكة المركّبة',
+          },
+        });
+        await tx.stockBalance.create({
+          data: { warehouseId: wh.id, itemId: item.id, quantity: 0 },
+        });
+      }
+
+      return tx.deviceUnit.create({
+        data: {
+          itemId: item.id,
+          serial,
+          status: 'installed',
+          code,
+          deviceType: type,
+          model,
+          ipAddress,
+          maintenanceDeviceId: dto.maintenanceDeviceId,
+          notes: (dto.notes ?? '').trim(),
+        },
+        include: { item: true },
+      });
+    });
+
+    await this.audit.log({
+      actorId,
+      action: 'register_installed',
+      resource: 'inventory.device',
+      resourceId: device.id,
+      metadata: {
+        serial: device.serial,
+        code: device.code,
+        maintenanceDeviceId: dto.maintenanceDeviceId,
+      },
+    });
+
+    const [enriched] = await this.enrichMany([device]);
     return enriched;
   }
 
@@ -128,6 +225,11 @@ export class DevicesService {
       holderUserId: string | null;
       workOrderId: string | null;
       installedAssetId: string | null;
+      code?: string | null;
+      deviceType?: string | null;
+      model?: string | null;
+      ipAddress?: string | null;
+      maintenanceDeviceId?: string | null;
       notes: string;
       createdAt: Date;
       updatedAt: Date;
@@ -151,6 +253,11 @@ export class DevicesService {
       holderUserId: r.holderUserId,
       workOrderId: r.workOrderId,
       installedAssetId: r.installedAssetId,
+      code: r.code ?? null,
+      deviceType: r.deviceType ?? null,
+      model: r.model ?? null,
+      ipAddress: r.ipAddress ?? null,
+      maintenanceDeviceId: r.maintenanceDeviceId ?? null,
       notes: r.notes,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,

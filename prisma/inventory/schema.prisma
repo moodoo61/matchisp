@@ -69,23 +69,30 @@ model StockBalance {
 
 /// جهاز متسلسل — وحدة واحدة
 model DeviceUnit {
-  id               String   @id @default(uuid()) @db.Uuid
-  itemId           String   @db.Uuid
-  serial           String
+  id                   String   @id @default(uuid()) @db.Uuid
+  itemId               String   @db.Uuid
+  serial               String
   /// in_stock | issued | installed | faulty | scrapped
-  status           String   @default("in_stock")
+  status               String   @default("in_stock")
   /// حامل الجهاز حالياً (فني) — UUID من db_core
-  holderUserId     String?  @db.Uuid
+  holderUserId         String?  @db.Uuid
   /// أمر عمل صيانة مرتبط بالصرف — UUID من db_maintenance
-  workOrderId      String?  @db.Uuid
+  workOrderId          String?  @db.Uuid
   /// أصل صيانة عند التركيب — UUID من db_maintenance.assets
-  installedAssetId String?  @db.Uuid
-  notes            String   @default("")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  item             Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
-  lines            StockDocumentLine[]
-  movements        StockMovement[]
+  installedAssetId     String?  @db.Uuid
+  /// حقول أجهزة الشبكة القادمة من الصيانة
+  code                 String?
+  deviceType           String?
+  model                String?
+  ipAddress            String?
+  /// معرّف NetworkDevice في db_maintenance
+  maintenanceDeviceId  String?  @db.Uuid
+  notes                String   @default("")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  item                 Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  lines                StockDocumentLine[]
+  movements            StockMovement[]
 
   @@unique([serial])
   @@index([itemId])
@@ -93,6 +100,8 @@ model DeviceUnit {
   @@index([holderUserId])
   @@index([workOrderId])
   @@index([installedAssetId])
+  @@index([maintenanceDeviceId])
+  @@index([code])
   @@map("device_units")
 }
 

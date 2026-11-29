@@ -53,9 +53,11 @@ StockDocument ── StockDocumentLine
 | --- | --- |
 | `in_stock` | في المخزن |
 | `issued` | مصروف لحامل (فني) |
-| `installed` | مركّب على أصل صيانة |
+| `installed` | مركّب (من الصرف أو من إضافة جهاز في الصيانة) |
 | `faulty` | تالف |
 | `scrapped` | مستبعد |
+
+أجهزة الشبكة المُضافة من `/maintenance/devices` تُنشأ مباشرةً بحالة `installed` مع حقول `code` / `deviceType` / `model` / `ipAddress` / `maintenanceDeviceId`.
 
 ### أنواع المستند
 | النوع | أثر الرصيد |

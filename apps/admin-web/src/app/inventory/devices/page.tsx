@@ -14,6 +14,7 @@ export default function InventoryDevicesPage() {
             <h1 className="page-title">الأجهزة</h1>
             <p className="page-sub">أين الجهاز ولدى من</p>
           </div>
+
         </div>
         <Suspense fallback={<p className="muted">جاري التحميل…</p>}>
           <DevicesCard />

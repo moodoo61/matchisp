@@ -27,6 +27,11 @@ export type DeviceUnit = {
   holderUserId: string | null;
   workOrderId: string | null;
   installedAssetId: string | null;
+  code: string | null;
+  deviceType: string | null;
+  model: string | null;
+  ipAddress: string | null;
+  maintenanceDeviceId: string | null;
   notes: string;
   createdAt: string;
   updatedAt: string;
