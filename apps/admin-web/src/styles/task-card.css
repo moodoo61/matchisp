@@ -5,10 +5,11 @@
 }
 
 .task-card {
-  background: rgba(26, 34, 44, 0.88);
+  background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
   transition: opacity 0.15s ease, border-color 0.15s ease;
 }
 
@@ -28,12 +29,14 @@
   gap: 0.75rem;
   padding: 0.85rem 1rem;
   border-bottom: 1px solid var(--border);
+  background: #f8fafc;
 }
 
 .task-card-head h2 {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
+  color: var(--text);
 }
 
 .task-card-actions {
@@ -53,4 +56,5 @@
   gap: 0.35rem;
   padding: 0.55rem 0.75rem;
   border-top: 1px solid var(--border);
+  background: #fafbfc;
 }

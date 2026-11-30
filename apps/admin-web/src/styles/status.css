@@ -6,16 +6,17 @@
   background: var(--bg-soft);
   color: var(--muted);
   font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .badge.ok {
-  background: rgba(47, 158, 143, 0.2);
-  color: #8ee0d4;
+  background: #dcfce7;
+  color: #166534;
 }
 
 .badge.progress {
-  background: rgba(212, 160, 23, 0.2);
-  color: #f0d28a;
+  background: #fef3c7;
+  color: #92400e;
 }
 
 .status-pill {
@@ -24,25 +25,26 @@
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
   font-size: 0.75rem;
+  font-weight: 600;
   border: 1px solid var(--border);
   white-space: nowrap;
 }
 
 .status-ok {
-  color: #9be7b0;
-  border-color: rgba(155, 231, 176, 0.35);
-  background: rgba(155, 231, 176, 0.12);
+  color: #166534;
+  border-color: #bbf7d0;
+  background: #f0fdf4;
 }
 
 .status-degraded {
-  color: #f0d28a;
-  border-color: rgba(240, 210, 138, 0.35);
-  background: rgba(240, 210, 138, 0.12);
+  color: #92400e;
+  border-color: #fde68a;
+  background: #fffbeb;
 }
 
 .status-missing,
 .status-error {
-  color: #ffb4b4;
-  border-color: rgba(255, 180, 180, 0.35);
-  background: rgba(255, 180, 180, 0.12);
+  color: #991b1b;
+  border-color: #fecaca;
+  background: #fef2f2;
 }

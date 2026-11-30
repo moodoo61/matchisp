@@ -1,15 +1,15 @@
-# Match Call Test (Android)
+# Match Hotspot (Android)
 
-تطبيق أندرويد أصلي لتجربة المكالمات على الشبكة المحلية مع Asterisk عبر `ws://` — بدون HTTPS في المتصفح.
+تطبيق أندرويد أصلي لدخول هوتسبوت MikroTik عبر **بوابة الشبكة (Gateway)**، مع محتوى صفحة الدخول من Match API، وخدمة اتصال SIP/WebRTC متاحة **بعد** نجاح جلسة الهوتسبوت.
 
 ## المتطلبات
 
 - Android Studio Hedgehog+ أو سطر أوامر Gradle
 - جهاز/محاكي **minSdk 24** (Android 7+)
-- نفس شبكة LAN مع خادم Match
-- من لوحة التحكم → الاتصال → **ضبط**: تفعيل إعلان الاكتشاف واختيار منفذ من `18760–18769`
+- اتصال بشبكة الهوتسبوت (نفس LAN مع الراوتر)
+- خادم Match على الشبكة لمحتوى الصفحة (إعلانات/باقات/…) وخدمة الاتصال
 
-## البناء (جاهز للتحميل من الخادم)
+## البناء
 
 ```bash
 # من جذر المستودع — ينسخ APK إلى downloads/match-call-test.apk
@@ -18,22 +18,37 @@ bash infra/scripts/build-android-call-test.sh
 
 متطلبات السكربت: JDK 17 و Android SDK تحت `/opt/android-sdk` (platforms;android-34).
 
-بعد البناء يظهر زر التحميل في لوحة الاتصال وصفحة `/call` (ما لم يُخفَ من تبويب ضبط).
+## ملفات على الراوتر (مطلوبة)
+
+انظر [`docs/ANDROID_HOTSPOT_ROUTER.md`](../../docs/ANDROID_HOTSPOT_ROUTER.md):
+
+- `api.json` — حالة الجلسة (`captive`)
+- `match-config.json` — هوية Match + `apiBase`
+
+ارفعهما إلى مجلد HTML للهوتسبوت بجانب `login.html`.
 
 ## الاستخدام
 
-1. فعّل الإعلان من تبويب **ضبط** في قسم الاتصال.
-2. افتح التطبيق → **بحث عن الخادم**.
-3. اختر الخادم المكتشف → أدخل رقماً داخلياً وكلمة مروره من لوحة Match → **تسجيل**.
-4. على جهاز آخر (أو `/call`) سجّل الرقم الثاني ثم اتصل.
+1. افتح التطبيق وهو متصل بشبكة الراوتر.
+2. يُراقب الاتصال حيّاً؛ يُقرأ Gateway ثم `match-config.json` و`api.json`.
+3. إن `captive: true` تُعرض شاشة الدخول؛ إن `false` تُعرض الرئيسية.
+4. محتوى الصفحة من Match API عبر `apiBase` من `match-config.json` (أو اكتشاف LAN).
+5. **خدمة الاتصال** من الرئيسية بعد نجاح الجلسة فقط.
 
-## بروتوكول الاكتشاف
+## الهيكل
 
-- التطبيق يبث `MATCH_DISCOVER` على UDP `18760–18769`
-- الخادم يرد: `MATCH_BEACON {json}` فيه `wsUrl` و `sipDomain`
+```
+…/calltest/
+  hotspot/     Gateway + جلسة MikroTik + CHAP + HotBlocker
+  content/     عميل APIs العامة + اكتشاف apiBase
+  ui/login/    شاشة دخول الهوتسبوت
+  ui/status/   الرئيسية بعد الدخول
+  ui/call/     تدفق الاتصال SIP (خلف بوابة الجلسة)
+  sip/ webrtc/ discovery/  كما هي
+```
 
 ## ملاحظات
 
-- الإشارة: `ws://HOST:8088/ws` (Asterisk)
-- الصوت: WebRTC (DTLS-SRTP) كما في صفحة `/call`
-- هذا أداة تجربة داخل المستودع وليست تطبيقاً للمتجر
+- الإشارة الصوتية: `ws://HOST:8088/ws` (Asterisk) بعد تسجيل SIP
+- الصوت: WebRTC (DTLS-SRTP)
+- هذا تطبيق داخلي للتوزيع عبر لوحة الاتصال وليس للمتجر

@@ -24,13 +24,13 @@
   padding: 0.65rem 0.8rem;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--bg-elevated);
 }
 
 .wo-thread-bubble.is-mine {
   align-self: flex-end;
-  background: var(--bg-soft);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: var(--accent-soft);
+  border-color: rgba(15, 118, 110, 0.25);
 }
 
 .wo-thread-bubble.is-other {

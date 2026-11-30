@@ -107,14 +107,22 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="أدخل عنوان خادم الاتصال على الشبكة المحلية"
+                android:text="خدمة الاتصال — أدخل عنوان خادم Match على الشبكة المحلية"
                 android:textColor="#94A3B8"
                 android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnBackHome"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="العودة للرئيسية" />
 
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
+                android:layout_marginTop="16dp"
                 android:hint="عنوان الخادم (IP أو اسم)">
 
                 <com.google.android.material.textfield.TextInputEditText

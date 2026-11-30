@@ -1,0 +1,203 @@
+Oct/20/2026 00:01:53 radius,debug new request code=Access-Request service=hotspot called-id=hotspot1
+Oct/20/2026 00:01:53 radius,debug tx to 127.0.0.1:1812 code=Access-Request id=95 service=hotspot
+Oct/20/2026 00:01:53 radius,debug,packet tx Access-Request with id 95 to 127.0.0.1:1812
+Oct/20/2026 00:01:53 radius,debug,packet     Signature = 0x2c7a529b8c7afe6739983ec7af5d5434
+Oct/20/2026 00:01:53 radius,debug,packet     MT-Group = "group1"
+Oct/20/2026 00:01:53 radius,debug,packet     MT-Rate-Limit = "2M/5M"
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-Port-Type = 19
+Oct/20/2026 00:01:53 radius,debug,packet     Calling-Station-Id = "58:D5:0A:FB:13:AA"
+Oct/20/2026 00:01:53 radius,debug,packet     Called-Station-Id = "hotspot1"
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-Port-Id = "LAN"
+Oct/20/2026 00:01:53 radius,debug,packet     User-Name = "1616"
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-Port = 2155872309
+Oct/20/2026 00:01:53 radius,debug,packet     Acct-Session-Id = "80800035"
+Oct/20/2026 00:01:53 radius,debug,packet     Framed-IP-Address = 10.0.0.77
+Oct/20/2026 00:01:53 radius,debug,packet     MT-Host-IP = 10.0.0.77
+Oct/20/2026 00:01:53 radius,debug,packet     CHAP-Challenge = 0x0097a17ee649713d130e79d7f7df44c8
+Oct/20/2026 00:01:53 radius,debug,packet     CHAP-Password = 0x8c3a3bfb31b30b02398e36b794c1bb85
+Oct/20/2026 00:01:53 radius,debug,packet       88
+Oct/20/2026 00:01:53 radius,debug,packet     Service-Type = 1
+Oct/20/2026 00:01:53 radius,debug,packet     WISPr-Logoff-URL = "http://10.0.0.1/logout"
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-Identifier = "moham"
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-IP-Address = 127.0.0.1
+Oct/20/2026 00:01:53 radius,debug,packet     Message-Authenticator = 0x620d197c1a2a06661d0a132d06658e7f
+Oct/20/2026 00:01:53 radius,debug rx reply code=Access-Accept service=hotspot
+Oct/20/2026 00:01:53 radius,debug,packet rx Access-Accept with id 95 from 127.0.0.1:1812
+Oct/20/2026 00:01:53 radius,debug,packet     Signature = 0x31717e1840058d922ffef591ea30d874
+Oct/20/2026 00:01:53 radius,debug,packet     Class = 0x022fcd19852f5c0d
+Oct/20/2026 00:01:53 radius,debug,packet     Message-Authenticator = 0x9efbbc24e6ec09414a6d9a71e0375f2b
+Oct/20/2026 00:01:53 radius,debug new request code=Accounting-Request service=hotspot called-id=hotspot1
+Oct/20/2026 00:01:53 radius,debug tx to 127.0.0.1:1813 code=Accounting-Request id=96 service=hotspot
+Oct/20/2026 00:01:53 radius,debug,packet tx Accounting-Request with id 96 to 127.0.0.1:1813
+Oct/20/2026 00:01:53 radius,debug,packet     Signature = 0x904303ff913113c6ab3127332e804df9
+Oct/20/2026 00:01:53 radius,debug,packet     Acct-Status-Type = 1
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-Port-Type = 19
+Oct/20/2026 00:01:53 radius,debug,packet     Calling-Station-Id = "58:D5:0A:FB:13:AA"
+Oct/20/2026 00:01:53 radius,debug,packet     Called-Station-Id = "hotspot1"
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-Port-Id = "LAN"
+Oct/20/2026 00:01:53 radius,debug,packet     User-Name = "1616"
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-Port = 2155872309
+Oct/20/2026 00:01:53 radius,debug,packet     Acct-Session-Id = "80800035"
+Oct/20/2026 00:01:53 radius,debug,packet     Framed-IP-Address = 10.0.0.77
+Oct/20/2026 00:01:53 radius,debug,packet     MT-Host-IP = 10.0.0.77
+Oct/20/2026 00:01:53 radius,debug,packet     Class = 0x022fcd19852f5c0d
+Oct/20/2026 00:01:53 radius,debug,packet     Event-Timestamp = 1792443713
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-Identifier = "moham"
+Oct/20/2026 00:01:53 radius,debug,packet     Acct-Delay-Time = 0
+Oct/20/2026 00:01:53 radius,debug,packet     NAS-IP-Address = 127.0.0.1
+Oct/20/2026 00:01:53 radius,debug rx reply code=Accounting-Response service=hotspot
+Oct/20/2026 00:01:53 radius,debug,packet rx Accounting-Response with id 96 from 127.0.0.1:1813
+Oct/20/2026 00:01:53 radius,debug,packet     Signature = 0x3ba115ddc3f3b58bc3674b26f357a2ee
+Oct/20/2026 00:02:22 radius,debug new request code=Accounting-Request service=hotspot called-id=hotspot1
+Oct/20/2026 00:02:22 radius,debug tx to 127.0.0.1:1813 code=Accounting-Request id=97 service=hotspot
+Oct/20/2026 00:02:22 radius,debug,packet tx Accounting-Request with id 97 to 127.0.0.1:1813
+Oct/20/2026 00:02:22 radius,debug,packet     Signature = 0x38aa2d36a5b51c46b626f81e15cf0a3a
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Status-Type = 2
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Terminate-Cause = 1
+Oct/20/2026 00:02:22 radius,debug,packet     NAS-Port-Type = 19
+Oct/20/2026 00:02:22 radius,debug,packet     Calling-Station-Id = "58:D5:0A:FB:13:AA"
+Oct/20/2026 00:02:22 radius,debug,packet     Called-Station-Id = "hotspot1"
+Oct/20/2026 00:02:22 radius,debug,packet     NAS-Port-Id = "LAN"
+Oct/20/2026 00:02:22 radius,debug,packet     User-Name = "1616"
+Oct/20/2026 00:02:22 radius,debug,packet     NAS-Port = 2155872309
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Session-Id = "80800035"
+Oct/20/2026 00:02:22 radius,debug,packet     Framed-IP-Address = 10.0.0.77
+Oct/20/2026 00:02:22 radius,debug,packet     MT-Host-IP = 10.0.0.77
+Oct/20/2026 00:02:22 radius,debug,packet     Class = 0x022fcd19852f5c0d
+Oct/20/2026 00:02:22 radius,debug,packet     Event-Timestamp = 1792443742
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Input-Octets = 37212
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Output-Octets = 62615
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Input-Gigawords = 0
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Output-Gigawords = 0
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Input-Packets = 143
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Output-Packets = 130
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Session-Time = 29
+Oct/20/2026 00:02:22 radius,debug,packet     NAS-Identifier = "moham"
+Oct/20/2026 00:02:22 radius,debug,packet     Acct-Delay-Time = 0
+Oct/20/2026 00:02:22 radius,debug,packet     NAS-IP-Address = 127.0.0.1
+Oct/20/2026 00:02:22 radius,debug rx reply code=Accounting-Response service=hotspot
+Oct/20/2026 00:02:22 radius,debug,packet rx Accounting-Response with id 97 from 127.0.0.1:1813
+Oct/20/2026 00:02:22 radius,debug,packet     Signature = 0x71d21b6381ede53754e434681051c9c4
+Oct/20/2026 00:03:11 radius,debug new request code=Access-Request service=hotspot called-id=hotspot1
+Oct/20/2026 00:03:11 radius,debug tx to 127.0.0.1:1812 code=Access-Request id=98 service=hotspot
+Oct/20/2026 00:03:11 radius,debug,packet tx Access-Request with id 98 to 127.0.0.1:1812
+Oct/20/2026 00:03:11 radius,debug,packet     Signature = 0x15256e4b8dd474c97d3ed100dcdd91e2
+Oct/20/2026 00:03:11 radius,debug,packet     MT-Group = "group1"
+Oct/20/2026 00:03:11 radius,debug,packet     MT-Rate-Limit = "2M/5M"
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-Port-Type = 19
+Oct/20/2026 00:03:11 radius,debug,packet     Calling-Station-Id = "58:D5:0A:FB:13:AA"
+Oct/20/2026 00:03:11 radius,debug,packet     Called-Station-Id = "hotspot1"
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-Port-Id = "LAN"
+Oct/20/2026 00:03:11 radius,debug,packet     User-Name = "1616"
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-Port = 2155872310
+Oct/20/2026 00:03:11 radius,debug,packet     Acct-Session-Id = "80800036"
+Oct/20/2026 00:03:11 radius,debug,packet     Framed-IP-Address = 10.0.0.77
+Oct/20/2026 00:03:11 radius,debug,packet     MT-Host-IP = 10.0.0.77
+Oct/20/2026 00:03:11 radius,debug,packet     CHAP-Challenge = 0x4e84c06940aaba17d48efee6c1fb4d90
+Oct/20/2026 00:03:11 radius,debug,packet     CHAP-Password = 0x640c27544751f0b7c1a19aea48b7cd48
+Oct/20/2026 00:03:11 radius,debug,packet       c9
+Oct/20/2026 00:03:11 radius,debug,packet     Service-Type = 1
+Oct/20/2026 00:03:11 radius,debug,packet     WISPr-Logoff-URL = "http://10.0.0.1/logout"
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-Identifier = "moham"
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-IP-Address = 127.0.0.1
+Oct/20/2026 00:03:11 radius,debug,packet     Message-Authenticator = 0x8190692dadc2dd136ebbcd46827500dd
+Oct/20/2026 00:03:11 radius,debug rx reply code=Access-Accept service=hotspot
+Oct/20/2026 00:03:11 radius,debug,packet rx Access-Accept with id 98 from 127.0.0.1:1812
+Oct/20/2026 00:03:11 radius,debug,packet     Signature = 0x35a1c7e91075be754558dbb60b367868
+Oct/20/2026 00:03:11 radius,debug,packet     MT-Rate-Limit = "3M/3M"
+Oct/20/2026 00:03:11 radius,debug,packet     Class = 0x022fcd19852f5c0d
+Oct/20/2026 00:03:11 radius,debug,packet     Message-Authenticator = 0xc471fa9f3aee678152159efa52969f2e
+Oct/20/2026 00:03:11 radius,debug new request code=Accounting-Request service=hotspot called-id=hotspot1
+Oct/20/2026 00:03:11 radius,debug tx to 127.0.0.1:1813 code=Accounting-Request id=99 service=hotspot
+Oct/20/2026 00:03:11 radius,debug,packet tx Accounting-Request with id 99 to 127.0.0.1:1813
+Oct/20/2026 00:03:11 radius,debug,packet     Signature = 0x0eea70ab4afa7220b70570d36981bf05
+Oct/20/2026 00:03:11 radius,debug,packet     Acct-Status-Type = 1
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-Port-Type = 19
+Oct/20/2026 00:03:11 radius,debug,packet     Calling-Station-Id = "58:D5:0A:FB:13:AA"
+Oct/20/2026 00:03:11 radius,debug,packet     Called-Station-Id = "hotspot1"
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-Port-Id = "LAN"
+Oct/20/2026 00:03:11 radius,debug,packet     User-Name = "1616"
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-Port = 2155872310
+Oct/20/2026 00:03:11 radius,debug,packet     Acct-Session-Id = "80800036"
+Oct/20/2026 00:03:11 radius,debug,packet     Framed-IP-Address = 10.0.0.77
+Oct/20/2026 00:03:11 radius,debug,packet     MT-Host-IP = 10.0.0.77
+Oct/20/2026 00:03:11 radius,debug,packet     Class = 0x022fcd19852f5c0d
+Oct/20/2026 00:03:11 radius,debug,packet     Event-Timestamp = 1792443791
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-Identifier = "moham"
+Oct/20/2026 00:03:11 radius,debug,packet     Acct-Delay-Time = 0
+Oct/20/2026 00:03:11 radius,debug,packet     NAS-IP-Address = 127.0.0.1
+Oct/20/2026 00:03:11 radius,debug rx reply code=Accounting-Response service=hotspot
+Oct/20/2026 00:03:11 radius,debug,packet rx Accounting-Response with id 99 from 127.0.0.1:1813
+Oct/20/2026 00:03:11 radius,debug,packet     Signature = 0xabdfd8100429366c900f35cddb2449d9
+Nov/30/2026 02:05:05 radius,debug new request code=Access-Request service=hotspot called-id=hotspot1
+Nov/30/2026 02:05:05 radius,debug tx to 127.0.0.1:1812 code=Access-Request id=20 service=hotspot
+Nov/30/2026 02:05:05 radius,debug,packet tx Access-Request with id 20 to 127.0.0.1:1812
+Nov/30/2026 02:05:05 radius,debug,packet     Signature = 0xcad63795a095deb83a19fff22eec6a91
+Nov/30/2026 02:05:05 radius,debug,packet     NAS-Port-Type = 19
+Nov/30/2026 02:05:05 radius,debug,packet     Calling-Station-Id = "58:D5:0A:FB:13:AA"
+Nov/30/2026 02:05:05 radius,debug,packet     Called-Station-Id = "hotspot1"
+Nov/30/2026 02:05:05 radius,debug,packet     NAS-Port-Id = "LAN"
+Nov/30/2026 02:05:05 radius,debug,packet     User-Name = "1616"
+Nov/30/2026 02:05:05 radius,debug,packet     NAS-Port = 2150629456
+Nov/30/2026 02:05:05 radius,debug,packet     Acct-Session-Id = "80300050"
+Nov/30/2026 02:05:05 radius,debug,packet     Framed-IP-Address = 10.0.0.2
+Nov/30/2026 02:05:05 radius,debug,packet     MT-Host-IP = 10.0.0.2
+Nov/30/2026 02:05:05 radius,debug,packet     CHAP-Challenge = 0x2ddd45827e6f6a6d32d5eb405fad945f
+Nov/30/2026 02:05:05 radius,debug,packet     CHAP-Password = 0xeecf59f1e3d6f5971d8a82aa632f8dcc
+Nov/30/2026 02:05:05 radius,debug,packet       d9
+Nov/30/2026 02:05:05 radius,debug,packet     Service-Type = 1
+Nov/30/2026 02:05:05 radius,debug,packet     WISPr-Logoff-URL = "http://10.0.0.1/logout"
+Nov/30/2026 02:05:05 radius,debug,packet     NAS-Identifier = "moham"
+Nov/30/2026 02:05:05 radius,debug,packet     NAS-IP-Address = 127.0.0.1
+Nov/30/2026 02:05:05 radius,debug,packet     Message-Authenticator = 0x22c7e93ed8ad9a3f59f0df6ad557d109
+Nov/30/2026 02:05:06 radius,debug rx reply code=Access-Reject service=hotspot
+Nov/30/2026 02:05:06 radius,debug,packet rx Access-Reject with id 20 from 127.0.0.1:1812
+Nov/30/2026 02:05:06 radius,debug,packet     Signature = 0xb026cc04598d2ac5fe7f46d79aa4892d
+Nov/30/2026 02:05:06 radius,debug,packet     Reply-Message = "Username or Password wrong."
+Nov/30/2026 02:05:06 radius,debug,packet     Message-Authenticator = 0x09c2302369580ca5e55eef9cb98a6b5c
+Nov/30/2026 02:05:29 radius,debug new request code=Access-Request service=hotspot called-id=hotspot1
+Nov/30/2026 02:05:29 radius,debug tx to 127.0.0.1:1812 code=Access-Request id=21 service=hotspot
+Nov/30/2026 02:05:29 radius,debug,packet tx Access-Request with id 21 to 127.0.0.1:1812
+Nov/30/2026 02:05:29 radius,debug,packet     Signature = 0xa37ba7ab166f6f4c1b9cd63593671129
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-Port-Type = 19
+Nov/30/2026 02:05:29 radius,debug,packet     Calling-Station-Id = "58:D5:0A:FB:13:AA"
+Nov/30/2026 02:05:29 radius,debug,packet     Called-Station-Id = "hotspot1"
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-Port-Id = "LAN"
+Nov/30/2026 02:05:29 radius,debug,packet     User-Name = "1616"
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-Port = 2150629457
+Nov/30/2026 02:05:29 radius,debug,packet     Acct-Session-Id = "80300051"
+Nov/30/2026 02:05:29 radius,debug,packet     Framed-IP-Address = 10.0.0.2
+Nov/30/2026 02:05:29 radius,debug,packet     MT-Host-IP = 10.0.0.2
+Nov/30/2026 02:05:29 radius,debug,packet     User-Password = 0x
+Nov/30/2026 02:05:29 radius,debug,packet     Service-Type = 1
+Nov/30/2026 02:05:29 radius,debug,packet     WISPr-Logoff-URL = "http://10.0.0.1/logout"
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-Identifier = "moham"
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-IP-Address = 127.0.0.1
+Nov/30/2026 02:05:29 radius,debug,packet     Message-Authenticator = 0xd8e26db1d9f204d5ffc433e282cc9192
+Nov/30/2026 02:05:29 radius,debug rx reply code=Access-Accept service=hotspot
+Nov/30/2026 02:05:29 radius,debug,packet rx Access-Accept with id 21 from 127.0.0.1:1812
+Nov/30/2026 02:05:29 radius,debug,packet     Signature = 0x001395803d5abcce52d72171300e60a8
+Nov/30/2026 02:05:29 radius,debug,packet     Class = 0x022fcd19852f5c0d
+Nov/30/2026 02:05:29 radius,debug,packet     Message-Authenticator = 0x8a1684fa2a1da9830cfaba1c3fcfcbbf
+Nov/30/2026 02:05:29 radius,debug new request code=Accounting-Request service=hotspot called-id=hotspot1
+Nov/30/2026 02:05:29 radius,debug tx to 127.0.0.1:1813 code=Accounting-Request id=22 service=hotspot
+Nov/30/2026 02:05:29 radius,debug,packet tx Accounting-Request with id 22 to 127.0.0.1:1813
+Nov/30/2026 02:05:29 radius,debug,packet     Signature = 0x39de98850e9af889b4fa1fc9781e858e
+Nov/30/2026 02:05:29 radius,debug,packet     Acct-Status-Type = 1
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-Port-Type = 19
+Nov/30/2026 02:05:29 radius,debug,packet     Calling-Station-Id = "58:D5:0A:FB:13:AA"
+Nov/30/2026 02:05:29 radius,debug,packet     Called-Station-Id = "hotspot1"
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-Port-Id = "LAN"
+Nov/30/2026 02:05:29 radius,debug,packet     User-Name = "1616"
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-Port = 2150629457
+Nov/30/2026 02:05:29 radius,debug,packet     Acct-Session-Id = "80300051"
+Nov/30/2026 02:05:29 radius,debug,packet     Framed-IP-Address = 10.0.0.2
+Nov/30/2026 02:05:29 radius,debug,packet     MT-Host-IP = 10.0.0.2
+Nov/30/2026 02:05:29 radius,debug,packet     Class = 0x022fcd19852f5c0d
+Nov/30/2026 02:05:29 radius,debug,packet     Event-Timestamp = 1795993529
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-Identifier = "moham"
+Nov/30/2026 02:05:29 radius,debug,packet     Acct-Delay-Time = 0
+Nov/30/2026 02:05:29 radius,debug,packet     NAS-IP-Address = 127.0.0.1
+Nov/30/2026 02:05:29 radius,debug rx reply code=Accounting-Response service=hotspot
+Nov/30/2026 02:05:29 radius,debug,packet rx Accounting-Response with id 22 from 127.0.0.1:1813
+Nov/30/2026 02:05:29 radius,debug,packet     Signature = 0xa4462292be6c3d5d01c38a8b5e251694

@@ -148,7 +148,7 @@
 .channel-source-mode-chip.is-selected {
   background: var(--accent);
   border-color: transparent;
-  color: #041411;
+  color: #ffffff;
   font-weight: 600;
 }
 

@@ -1,0 +1,68 @@
+# ملفات الراوتر لتطبيق Match Hotspot
+
+ضع الملفين التاليين في **مجلد HTML الخاص بهوتسبوت MikroTik** (نفس مكان `login.html`):
+
+## 1) `api.json` — حالة الجلسة (إجباري عملياً)
+
+موجود في المستودع: [`hotspotyy/api.json`](../hotspotyy/api.json)
+
+MikroTik يستبدل القوالب تلقائياً. التطبيق يقرأ:
+
+- `"captive": true` → يحتاج تسجيل دخول (عرض شاشة الدخول)
+- `"captive": false` → مسجّل دخول (عرض الرئيسية)
+- `username` / `ip` / `mac` / `uptime` / `session-time-left` / `bytes-out-nice` / `remain-bytes-total` → جدول الحالة
+
+ارفع النسخة المحدّثة من `api.json` و`status.html` بعد كل تغيير.
+
+المسار على الراوتر: `http://<gateway>/api.json`
+
+## 2) `match-config.json` — هوية شبكة Match + عنوان الـ API (موصى به)
+
+موجود في المستودع: [`hotspotyy/match-config.json`](../hotspotyy/match-config.json)
+
+عدّل `apiBase` (ومن اختياري `adminBase`) لعنوان خادم Match عندك:
+
+```json
+{
+  "service": "match",
+  "v": 1,
+  "name": "Match",
+  "apiBase": "http://172.18.1.2:3001",
+  "adminBase": "http://172.18.1.2:4010"
+}
+```
+
+المسار: `http://<gateway>/match-config.json`  
+(بديل مدعوم: `http://<gateway>/.well-known/match.json`)
+
+بدون هذا الملف قد يعتبر التطبيق الشبكة «غير Match» إن فشل أيضاً جلب `api.json`.
+
+## رفع سريع على MikroTik
+
+1. Files → مجلد hotspot html النشط.
+2. ارفع `api.json` و`match-config.json` بجانب `login.html`.
+3. من هاتف على نفس الشبكة افتح في المتصفح:
+   - `http://<IP-الراوتر>/api.json`
+   - `http://<IP-الراوتر>/match-config.json`
+4. تأكد أن JSON يظهر بشكل صحيح قبل اختبار التطبيق.
+
+## 3) فحص إنترنت أندرويد (مهم لعلامة التعجب)
+
+أندرويد يختبر الشبكة عبر عناوين مثل `connectivitycheck.gstatic.com/generate_204`.
+إن حجبها الهوتسبوت يبقى إشعار «يلزم تسجيل الدخول» وعلامة التعجب حتى بعد دخول التطبيق.
+
+في MikroTik IP → Hotspot → Walled Garden أضف:
+
+- `connectivitycheck.gstatic.com`
+- `www.google.com`
+- `connectivitycheck.android.com`
+- `clients3.google.com`
+
+التطبيق بعد الدخول يخبر النظام أن الشبكة صالحة ويستقبل إشعار بوابة أندرويد (`CAPTIVE_PORTAL`).
+
+## ماذا يفعل التطبيق بعدها
+
+1. يقرأ Gateway الشبكة النشطة.
+2. يجلب `match-config.json` لمعرفة أنها شبكة Match و`apiBase`.
+3. يجلب `api.json` لمعرفة الدخول من عدمه.
+4. يراقب تغيّر الشبكة ويعيد الفحص تلقائياً.

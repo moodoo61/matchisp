@@ -88,6 +88,22 @@ object AppPermissions {
         }
     }
 
+    fun requestWifiIdentity(activity: Activity, requestCode: Int = 4201) {
+        val needed = mutableListOf(
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            needed += Manifest.permission.NEARBY_WIFI_DEVICES
+        }
+        val missing = needed.filter {
+            ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(activity, missing.toTypedArray(), requestCode)
+        }
+    }
+
     fun openBatterySettings(activity: Activity) {
         try {
             val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {

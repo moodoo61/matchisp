@@ -1,10 +1,13 @@
 package live.zerolag.match.calltest
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("match_call_test", Context.MODE_PRIVATE)
 
+    // —— SIP / Match discovery ——
     var extension: String
         get() = sp.getString("extension", "") ?: ""
         set(value) = sp.edit().putString("extension", value).apply()
@@ -29,10 +32,77 @@ class Prefs(context: Context) {
         get() = sp.getString("serverName", "") ?: ""
         set(value) = sp.edit().putString("serverName", value).apply()
 
+    var lastApiBase: String
+        get() = sp.getString("apiBase", "") ?: ""
+        set(value) = sp.edit().putString("apiBase", value).apply()
+
+    // —— Hotspot ——
+    var hotspotUsername: String
+        get() = sp.getString("hs_user", "") ?: ""
+        set(value) = sp.edit().putString("hs_user", value).apply()
+
+    var hotspotPassword: String
+        get() = sp.getString("hs_pass", "") ?: ""
+        set(value) = sp.edit().putString("hs_pass", value).apply()
+
+    var hotspotSpeed: String
+        get() = sp.getString("hs_speed", "") ?: ""
+        set(value) = sp.edit().putString("hs_speed", value).apply()
+
+    var rememberHotspot: Boolean
+        get() = sp.getBoolean("hs_remember", true)
+        set(value) = sp.edit().putBoolean("hs_remember", value).apply()
+
+    var blockUpdates: Boolean
+        get() = sp.getBoolean("hs_block_updates", false)
+        set(value) = sp.edit().putBoolean("hs_block_updates", value).apply()
+
+    var failCount: Int
+        get() = sp.getInt("hs_fail_count", 0)
+        set(value) = sp.edit().putInt("hs_fail_count", value).apply()
+
+    var blockUntilMs: Long
+        get() = sp.getLong("hs_block_until", 0L)
+        set(value) = sp.edit().putLong("hs_block_until", value).apply()
+
+    fun cardHistory(): List<Pair<String, String>> {
+        val raw = sp.getString("hs_cards", "[]") ?: "[]"
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val u = o.optString("u")
+                if (u.isBlank()) null else u to o.optString("p")
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveCard(username: String, password: String) {
+        val u = username.trim()
+        if (u.isEmpty()) return
+        val list = cardHistory().toMutableList().filterNot { it.first == u }.toMutableList()
+        list.add(u to password)
+        while (list.size > 12) list.removeAt(0)
+        val arr = JSONArray()
+        list.forEach { (user, pass) ->
+            arr.put(JSONObject().put("u", user).put("p", pass))
+        }
+        sp.edit().putString("hs_cards", arr.toString()).apply()
+    }
+
     fun clearSession() {
         sp.edit()
             .remove("extension")
             .remove("password")
+            .apply()
+    }
+
+    fun clearHotspotCredentials() {
+        sp.edit()
+            .remove("hs_user")
+            .remove("hs_pass")
             .apply()
     }
 }

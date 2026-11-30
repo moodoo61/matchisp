@@ -86,7 +86,7 @@ class CallForegroundService : Service() {
     }
 
     private fun openAppIntent(incomingFrom: String? = null): PendingIntent {
-        val intent = Intent(this, MainActivity::class.java).apply {
+        val intent = Intent(this, live.zerolag.match.calltest.ui.call.CallActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             if (!incomingFrom.isNullOrBlank()) {
                 putExtra(EXTRA_INCOMING, incomingFrom)
@@ -102,7 +102,7 @@ class CallForegroundService : Service() {
 
     private fun buildStatusNotification(text: String): Notification {
         return NotificationCompat.Builder(this, CHANNEL_STATUS)
-            .setContentTitle("Match Call")
+            .setContentTitle("Match")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_menu_call)
             .setContentIntent(openAppIntent())
@@ -135,7 +135,7 @@ class CallForegroundService : Service() {
         // حاول فتح الواجهة مباشرة إن أمكن
         try {
             startActivity(
-                Intent(this, MainActivity::class.java).apply {
+                Intent(this, live.zerolag.match.calltest.ui.call.CallActivity::class.java).apply {
                     addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or
                             Intent.FLAG_ACTIVITY_SINGLE_TOP or

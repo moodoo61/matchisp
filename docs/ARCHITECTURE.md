@@ -130,6 +130,7 @@ Guard عام JWT + Guard صلاحيات RBAC
 - الاسم الظاهر: **الاتصال** — قاعدة `db_comms`
 - الواجهة: `/comms` — حالة الخادم، الأرقام الداخلية، المكالمات الجارية، سجل المكالمات
 - هاتف عام (خارج اللوحة): `/call` — WebRTC صوتي (SIP.js) بتسجيل رقم داخلي ثم طلب رقم آخر
+- تطبيق أندرويد `apps/android-call-test`: دخول هوتسبوت عبر Gateway + محتوى الصفحة العامة؛ الاتصال SIP خدمة بعد الجلسة
 - PBX: خدمة `asterisk` من `/opt/asterisk`؛ إدارة حيّة عبر AMI؛ مزامنة PJSIP إلى `/etc/asterisk/pjsip_match_extensions.conf`؛ WS/WSS على 8088/8089
 - API: `GET /comms/asterisk/status` و `GET|POST|PATCH|DELETE /comms/extensions` و `GET /comms/calls/active|cdr`
 - صلاحيات: `comms:read|create|update|delete|manage`

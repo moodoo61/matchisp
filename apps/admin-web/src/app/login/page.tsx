@@ -110,7 +110,7 @@ export default function LoginPage() {
     <div className="login-wrap">
       <div className="login-card">
         <h1>ISP Admin</h1>
-        <p>تسجيل الدخول إلى لوحة الإدارة — المرحلة أ</p>
+        <p>تسجيل الدخول إلى لوحة الإدارة</p>
         {error ? <div className="error">{error}</div> : null}
         <form
           className="form"

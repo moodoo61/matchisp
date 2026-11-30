@@ -1,9 +1,10 @@
 /* بطاقات وإحصائيات عامة */
 .card {
-  background: rgba(26, 34, 44, 0.85);
+  background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.15rem;
+  box-shadow: var(--shadow-sm);
 }
 
 .grid-stats {
@@ -18,9 +19,11 @@
 }
 
 .stat-value {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   font-weight: 700;
   margin: 0.35rem 0 0;
+  color: var(--text);
+  letter-spacing: -0.02em;
 }
 
 .stat-suffix {
@@ -30,17 +33,17 @@
 }
 
 .stat-ok {
-  color: #6ee7b7;
+  color: var(--ok);
 }
 
 .stat-bad {
-  color: #fca5a5;
+  color: var(--danger);
 }
 
 .stat-label {
   color: var(--muted);
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 @media (max-width: 960px) {

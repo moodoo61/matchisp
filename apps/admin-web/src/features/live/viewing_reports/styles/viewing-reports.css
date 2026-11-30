@@ -124,7 +124,7 @@
 
 .viewing-reports-tchart-dot {
   fill: color-mix(in srgb, var(--accent, #38bdf8) 95%, #0284c7);
-  stroke: var(--bg, #0f172a);
+  stroke: var(--bg-elevated, #ffffff);
   stroke-width: 1.5;
 }
 

@@ -1,4 +1,4 @@
-package live.zerolag.match.calltest
+package live.zerolag.match.calltest.ui.call
 
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,16 +13,25 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import live.zerolag.match.calltest.AppPermissions
+import live.zerolag.match.calltest.CallForegroundService
+import live.zerolag.match.calltest.CallSession
+import live.zerolag.match.calltest.Prefs
+import live.zerolag.match.calltest.R
+import live.zerolag.match.calltest.ServerConfig
 import live.zerolag.match.calltest.audio.CallSounds
-import live.zerolag.match.calltest.databinding.ActivityMainBinding
+import live.zerolag.match.calltest.databinding.ActivityCallBinding
 import live.zerolag.match.calltest.discovery.DiscoveredServer
 import live.zerolag.match.calltest.discovery.DiscoveryClient
+import live.zerolag.match.calltest.hotspot.HotspotSession
 import live.zerolag.match.calltest.sip.CallState
 import live.zerolag.match.calltest.sip.RegState
+import live.zerolag.match.calltest.ui.login.HotspotLoginActivity
+import live.zerolag.match.calltest.ui.status.HomeActivity
 import kotlinx.coroutines.launch
 
-class MainActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityMainBinding
+class CallActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityCallBinding
     private lateinit var prefs: Prefs
     private lateinit var sounds: CallSounds
     private val discovery = DiscoveryClient()
@@ -45,7 +54,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
+        if (!HotspotSession.authenticated) {
+            startActivity(Intent(this, HotspotLoginActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            })
+            finish()
+            return
+        }
+        binding = ActivityCallBinding.inflate(layoutInflater)
         setContentView(binding.root)
         prefs = Prefs(this)
         sounds = CallSounds(this)
@@ -215,6 +231,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupServerScreen() {
+        binding.btnBackHome.setOnClickListener {
+            startActivity(Intent(this, HomeActivity::class.java))
+            finish()
+        }
         binding.btnContinueServer.setOnClickListener {
             val host = binding.inputServerHost.text?.toString().orEmpty()
             val server = ServerConfig.fromHost(host) ?: run {
@@ -311,7 +331,7 @@ class MainActivity : AppCompatActivity() {
                 servers.clear()
                 servers.addAll(found)
                 binding.serverSpinner.adapter = ArrayAdapter(
-                    this@MainActivity,
+                    this@CallActivity,
                     android.R.layout.simple_spinner_dropdown_item,
                     found.map { it.toString() },
                 )
@@ -527,9 +547,9 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         sessionListener?.let { CallSession.removeListener(it) }
         sessionListener = null
-        stopCallSounds()
-        if (isFinishing) {
-            sounds.release()
+        if (::sounds.isInitialized) {
+            stopCallSounds()
+            if (isFinishing) sounds.release()
         }
         super.onDestroy()
     }

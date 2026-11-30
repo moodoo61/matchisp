@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="تغيير السرعة"
+        android:textColor="#0F172A"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/speedLayout"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:hint="اختر السرعة"
+        android:textColorHint="#64748B"
+        app:boxBackgroundColor="#FFFFFF"
+        app:boxStrokeColor="#0EA5E9"
+        app:startIconDrawable="@drawable/ic_spacer_24"
+        app:startIconTint="@android:color/transparent">
+
+        <AutoCompleteTextView
+            android:id="@+id/speedDropdown"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:inputType="none"
+            android:textAlignment="center"
+            android:textColor="#1E293B"
+            android:textColorHint="#64748B" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <CheckBox
+        android:id="@+id/checkBlockUpdates"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:buttonTint="#0EA5E9"
+        android:text="إيقاف تحديثات جوجل"
+        android:textColor="#334155" />
+
+    <TextView
+        android:id="@+id/speedStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textColor="#64748B"
+        android:textSize="12sp" />
+</LinearLayout>

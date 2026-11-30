@@ -19,8 +19,8 @@
   padding: 0.75rem 0.8rem;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: rgba(26, 34, 44, 0.96);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
   animation: toast-in 0.22s ease-out;
 }
 
@@ -33,6 +33,8 @@
 
 .toast-title {
   font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .toast-message {
@@ -53,19 +55,21 @@
 }
 
 .toast-success {
-  border-color: rgba(155, 231, 176, 0.4);
+  border-color: #bbf7d0;
+  background: #f0fdf4;
 }
 
 .toast-success .toast-title {
-  color: #9be7b0;
+  color: #166534;
 }
 
 .toast-error {
-  border-color: rgba(255, 180, 180, 0.45);
+  border-color: #fecaca;
+  background: #fef2f2;
 }
 
 .toast-error .toast-title {
-  color: #ffb4b4;
+  color: #991b1b;
 }
 
 .toast-info .toast-title {
