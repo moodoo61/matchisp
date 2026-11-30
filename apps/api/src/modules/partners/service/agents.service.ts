@@ -5,6 +5,10 @@ import { CreateAgentDto } from '../dto/create-agent.dto';
 import { UpdateAgentDto } from '../dto/update-agent.dto';
 import { AgentsPublicApiSettingsService } from './agents-public-api-settings.service';
 import type { AgentsPublicApiFields } from '../constants/agents-public-api-settings';
+import {
+  asPoint,
+  rankPublicAgentsByProximity,
+} from './public-agents-proximity';
 
 @Injectable()
 export class AgentsService {
@@ -107,19 +111,40 @@ export class AgentsService {
     return { success: true };
   }
 
-  /** قائمة عامة متوافقة مع سكربت نقاط المبيعات */
-  async listPublic() {
+  /** قائمة عامة: مع lat/lng تُرتَّب حسب المنطقة الأقرب ثم الوكيل الأقرب */
+  async listPublic(lat?: number, lng?: number) {
     const settings = await this.publicApiSettings.getSettings();
     if (!settings.enabled) return [];
 
-    const items = await this.prisma.agent.findMany({
-      where: { isPublic: true },
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-    });
+    const origin = asPoint(lat, lng);
+    const [items, regions] = await Promise.all([
+      this.prisma.agent.findMany({
+        where: { isPublic: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      }),
+      this.prisma.region.findMany(),
+    ]);
 
-    return items
-      .filter((agent) => agent.name.trim() !== '')
-      .map((agent) => mapPublicAgent(agent, settings.fields));
+    const regionByName = new Map(
+      regions.map((region) => [region.name.trim() || 'أخرى', region]),
+    );
+    const visible = items.filter((agent) => agent.name.trim() !== '');
+    const ranked = rankPublicAgentsByProximity(visible, regionByName, origin);
+
+    return ranked.map((row) => {
+      const mapped = mapPublicAgent(row.agent, settings.fields);
+      if (row.agent.latitude != null) mapped.latitude = row.agent.latitude;
+      if (row.agent.longitude != null) mapped.longitude = row.agent.longitude;
+      if (row.regionLatitude != null) mapped.regionLatitude = row.regionLatitude;
+      if (row.regionLongitude != null) {
+        mapped.regionLongitude = row.regionLongitude;
+      }
+      if (row.distanceKm != null) mapped.distanceKm = row.distanceKm;
+      if (row.regionDistanceKm != null) {
+        mapped.regionDistanceKm = row.regionDistanceKm;
+      }
+      return mapped;
+    });
   }
 
   private async ensureRegionName(raw: string | undefined) {

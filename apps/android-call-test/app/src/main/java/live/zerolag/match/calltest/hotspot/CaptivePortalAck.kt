@@ -78,7 +78,7 @@ object CaptivePortalAck {
                 }
             }
         } finally {
-            if (cm != null) runCatching { cm.bindProcessToNetwork(null) }
+            WifiNetwork.bindProcess(context)
         }
     }
 

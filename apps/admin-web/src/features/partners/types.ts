@@ -76,6 +76,7 @@ export const AGENTS_PUBLIC_FIELD_LABELS: Record<
   longitude: 'خط الطول',
 };
 
+/** GET ?lat=&lng= يرتّب حسب المنطقة الأقرب ثم الوكيل الأقرب ويُرجع المسافة */
 export const PUBLIC_AGENTS_ENDPOINT = '/api/public/login/agents';
 
 export function agentMapsUrl(latitude: number, longitude: number) {

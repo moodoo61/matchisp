@@ -32,8 +32,8 @@ const EMPTY: AgentsPublicApiSettings = {
     shopName: false,
     phone: false,
     order: true,
-    latitude: false,
-    longitude: false,
+    latitude: true,
+    longitude: true,
   },
 };
 
@@ -130,7 +130,10 @@ export function AgentsPublicApiSettingsCard() {
     >
       {error ? <p className="error">{error}</p> : null}
       <p className="muted">
-        حدّد الحقول التي تُرجعها نقطة النهاية العامة للعميل.
+        حدّد الحقول التي تُرجعها نقطة النهاية العامة للعميل. عند تمرير{' '}
+        <code>lat</code> و<code>lng</code> تُرتَّب النتائج حسب المنطقة الأقرب ثم
+        الوكيل الأقرب وتُرجع المسافة. إحداثيات الوكيل والمنطقة تُرجع دائماً لعرض
+        الخريطة.
       </p>
       <div className="form">
         <fieldset

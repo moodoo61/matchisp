@@ -15,7 +15,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import live.zerolag.match.calltest.ui.RtlActivity
 import androidx.lifecycle.lifecycleScope
 import live.zerolag.match.calltest.AppPermissions
 import live.zerolag.match.calltest.Prefs
@@ -35,15 +35,17 @@ import live.zerolag.match.calltest.hotspot.MatchNetworkProbe
 import live.zerolag.match.calltest.hotspot.MatchNetworkState
 import live.zerolag.match.calltest.hotspot.NetworkMonitor
 import live.zerolag.match.calltest.hotspot.StatusFields
+import live.zerolag.match.calltest.hotspot.WifiNetwork
 import live.zerolag.match.calltest.ui.call.CallActivity
 import live.zerolag.match.calltest.ui.login.HotspotLoginActivity
+import live.zerolag.match.calltest.ui.login.LoginTabs
 import live.zerolag.match.calltest.ui.widget.NetworkBar
 import live.zerolag.match.calltest.ui.widget.ServiceCards
 import live.zerolag.match.calltest.ui.widget.spinnerAdapter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class HomeActivity : AppCompatActivity() {
+class HomeActivity : RtlActivity() {
     companion object {
         const val EXTRA_USERNAME = "username"
     }
@@ -133,6 +135,8 @@ class HomeActivity : AppCompatActivity() {
         binding.btnDisconnectKeep.setOnClickListener { logout(eraseCookie = false) }
         binding.btnChangeSpeed.setOnClickListener { changeSpeed() }
         bindFooter()
+        LoginTabs.bind(this, LoginTabs.HOME)
+        WifiNetwork.bindProcess(this)
         AppPermissions.requestWifiIdentity(this)
         refreshNetworkBar()
     }
@@ -248,7 +252,7 @@ class HomeActivity : AppCompatActivity() {
         val ver = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrDefault("")
-        binding.appFooter.text = "إصدار $ver  ·  تطوير م,محمد فؤاد"
+        findViewById<TextView>(R.id.appFooter).text = "إصدار $ver  ·  تطوير م,محمد فؤاد"
     }
 
     private fun updateSpeedLabel(value: String, options: List<SpeedOption>) {

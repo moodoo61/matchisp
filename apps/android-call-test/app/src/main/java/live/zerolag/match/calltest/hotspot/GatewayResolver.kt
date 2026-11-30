@@ -1,50 +1,73 @@
 package live.zerolag.match.calltest.hotspot
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.LinkProperties
-import java.net.Inet4Address
+import live.zerolag.match.calltest.Prefs
 
 /**
- * يقرأ عنوان الـ default gateway للشبكة النشطة (= راوتر MikroTik عادةً).
+ * يحدد عنوان هوتسبوت MikroTik من الدومين (match-config.hotspotHost) وليس من IP الـ Gateway.
  */
 object GatewayResolver {
+    const val DEFAULT_HOTSPOT_HOST = "hotspot.local"
+
     data class Result(
         val gateway: String,
         val baseUrl: String,
         val loginUrl: String,
         val statusUrl: String,
         val logoutUrl: String,
-    )
+    ) {
+        companion object {
+            fun fromHost(host: String): Result {
+                val h = normalizeHost(host)
+                val base = "http://$h"
+                return Result(
+                    gateway = h,
+                    baseUrl = base,
+                    loginUrl = "$base/login",
+                    statusUrl = "$base/status",
+                    logoutUrl = "$base/logout",
+                )
+            }
+        }
+    }
 
     fun resolve(context: Context): Result? {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return null
-        val network = cm.activeNetwork ?: return null
-        val lp: LinkProperties = cm.getLinkProperties(network) ?: return null
-
-        val gatewayAddr = lp.routes
-            .asSequence()
-            .filter { it.isDefaultRoute }
-            .mapNotNull { it.gateway }
-            .firstOrNull { it is Inet4Address }
-            ?: lp.routes
-                .asSequence()
-                .filter { it.isDefaultRoute }
-                .mapNotNull { it.gateway }
-                .firstOrNull()
-            ?: return null
-
-        val host = gatewayAddr.hostAddress?.substringBefore('%')?.trim().orEmpty()
-        if (host.isBlank() || host == "0.0.0.0" || host == "::") return null
-
-        val base = "http://$host"
-        return Result(
-            gateway = host,
-            baseUrl = base,
-            loginUrl = "$base/login",
-            statusUrl = "$base/status",
-            logoutUrl = "$base/logout",
-        )
+        val wifi = WifiNetwork.find(context) ?: return null
+        HotspotHttp.bind(wifi)
+        val prefs = Prefs(context)
+        val host = prefs.hotspotHost.ifBlank { DEFAULT_HOTSPOT_HOST }
+        if (host.isBlank()) return null
+        return Result.fromHost(host)
     }
+
+    fun candidateHosts(context: Context): List<String> {
+        val prefs = Prefs(context)
+        val out = linkedSetOf<String>()
+        fun add(raw: String?) {
+            val h = normalizeHost(raw.orEmpty())
+            if (h.isBlank() || isIp(h)) return
+            out += h
+        }
+        add(prefs.hotspotHost)
+        add(DEFAULT_HOTSPOT_HOST)
+        add(HotspotSession.gateway)
+        add(HotspotSession.baseUrl)
+        WifiNetwork.linkProperties(context)?.domains
+            ?.split(',', ' ')
+            ?.forEach { add(it) }
+        return out.toList()
+    }
+
+    fun normalizeHost(raw: String): String =
+        raw.trim()
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .substringBefore('/')
+            .trim()
+            .lowercase()
+            .removeSuffix(".")
+
+    private val IPV4 = Regex("""^\d{1,3}(?:\.\d{1,3}){3}$""")
+
+    fun isIp(host: String): Boolean = IPV4.matches(host.trim())
 }

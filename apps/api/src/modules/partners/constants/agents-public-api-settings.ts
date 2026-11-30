@@ -27,8 +27,8 @@ export const DEFAULT_AGENTS_PUBLIC_API_SETTINGS: AgentsPublicApiSettings = {
     shopName: false,
     phone: false,
     order: true,
-    latitude: false,
-    longitude: false,
+    latitude: true,
+    longitude: true,
   },
 };
 

@@ -36,6 +36,10 @@ class Prefs(context: Context) {
         get() = sp.getString("apiBase", "") ?: ""
         set(value) = sp.edit().putString("apiBase", value).apply()
 
+    var hotspotHost: String
+        get() = sp.getString("hs_host", "") ?: ""
+        set(value) = sp.edit().putString("hs_host", value).apply()
+
     // —— Hotspot ——
     var hotspotUsername: String
         get() = sp.getString("hs_user", "") ?: ""
@@ -65,15 +69,25 @@ class Prefs(context: Context) {
         get() = sp.getLong("hs_block_until", 0L)
         set(value) = sp.edit().putLong("hs_block_until", value).apply()
 
-    fun cardHistory(): List<Pair<String, String>> {
+    data class SavedCard(
+        val username: String,
+        val password: String,
+        val lastLoginAt: Long,
+    )
+
+    fun cardHistory(): List<SavedCard> {
         val raw = sp.getString("hs_cards", "[]") ?: "[]"
         return try {
             val arr = JSONArray(raw)
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 val u = o.optString("u")
-                if (u.isBlank()) null else u to o.optString("p")
-            }
+                if (u.isBlank()) null else SavedCard(
+                    username = u,
+                    password = o.optString("p"),
+                    lastLoginAt = o.optLong("t", 0L),
+                )
+            }.sortedByDescending { it.lastLoginAt }
         } catch (_: Exception) {
             emptyList()
         }
@@ -82,12 +96,17 @@ class Prefs(context: Context) {
     fun saveCard(username: String, password: String) {
         val u = username.trim()
         if (u.isEmpty()) return
-        val list = cardHistory().toMutableList().filterNot { it.first == u }.toMutableList()
-        list.add(u to password)
-        while (list.size > 12) list.removeAt(0)
+        val list = cardHistory().filterNot { it.username == u }.toMutableList()
+        list.add(0, SavedCard(u, password, System.currentTimeMillis()))
+        while (list.size > 12) list.removeAt(list.lastIndex)
         val arr = JSONArray()
-        list.forEach { (user, pass) ->
-            arr.put(JSONObject().put("u", user).put("p", pass))
+        list.forEach { card ->
+            arr.put(
+                JSONObject()
+                    .put("u", card.username)
+                    .put("p", card.password)
+                    .put("t", card.lastLoginAt),
+            )
         }
         sp.edit().putString("hs_cards", arr.toString()).apply()
     }

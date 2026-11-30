@@ -66,7 +66,7 @@ class PublicLoginApi(
             val packages = async { runCatching { fetchPackages() }.getOrDefault(emptyList()) }
             val services = async { runCatching { fetchServices() }.getOrDefault(emptyList()) }
             val contacts = async { runCatching { fetchContacts() }.getOrDefault(emptyList()) }
-            val agents = async { runCatching { fetchAgents() }.getOrDefault(emptyList()) }
+            val agents = async { runCatching { fetchAgents(null, null) }.getOrDefault(emptyList()) }
             val security = async { runCatching { fetchSecurity() }.getOrDefault(SecurityConfig()) }
             val external = async { runCatching { fetchExternalAuth() }.getOrDefault(ExternalAuthConfig()) }
             val statusServices = async { runCatching { fetchStatusServices() }.getOrDefault(emptyList()) }
@@ -216,8 +216,12 @@ class PublicLoginApi(
         }
     }
 
-    private fun fetchAgents(): List<AgentItem> {
-        val raw = getJson("/login/agents")
+    suspend fun loadAgents(lat: Double? = null, lng: Double? = null): List<AgentItem> =
+        withContext(Dispatchers.IO) { fetchAgents(lat, lng) }
+
+    private fun fetchAgents(lat: Double?, lng: Double?): List<AgentItem> {
+        val q = if (lat != null && lng != null) "?lat=$lat&lng=$lng" else ""
+        val raw = getJson("/login/agents$q")
         val arr = when {
             raw.trim().startsWith("{") -> {
                 val o = JSONObject(raw)
@@ -233,6 +237,12 @@ class PublicLoginApi(
                 address = o.optString("address"),
                 phone = o.optString("phone").ifBlank { o.optString("phoneNumber") },
                 region = o.optString("region").ifBlank { o.optString("area") },
+                latitude = finiteCoord(o, "latitude"),
+                longitude = finiteCoord(o, "longitude"),
+                regionLatitude = finiteCoord(o, "regionLatitude"),
+                regionLongitude = finiteCoord(o, "regionLongitude"),
+                distanceKm = finiteCoord(o, "distanceKm"),
+                regionDistanceKm = finiteCoord(o, "regionDistanceKm"),
             )
         }
     }
@@ -271,6 +281,12 @@ class PublicLoginApi(
                 ),
             )
         }
+    }
+
+    private fun finiteCoord(o: JSONObject, key: String): Double? {
+        if (!o.has(key) || o.isNull(key)) return null
+        val v = o.optDouble(key, Double.NaN)
+        return v.takeIf { it.isFinite() }
     }
 
     companion object {

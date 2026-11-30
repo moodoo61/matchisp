@@ -20,7 +20,7 @@ MikroTik يستبدل القوالب تلقائياً. التطبيق يقرأ:
 
 موجود في المستودع: [`hotspotyy/match-config.json`](../hotspotyy/match-config.json)
 
-عدّل `apiBase` (ومن اختياري `adminBase`) لعنوان خادم Match عندك:
+عدّل `apiBase` و`hotspotHost` (دومين الهوتسبوت، وليس IP الـ Gateway):
 
 ```json
 {
@@ -28,9 +28,15 @@ MikroTik يستبدل القوالب تلقائياً. التطبيق يقرأ:
   "v": 1,
   "name": "Match",
   "apiBase": "http://172.18.1.2:3001",
-  "adminBase": "http://172.18.1.2:4010"
+  "adminBase": "http://172.18.1.2:4010",
+  "hotspotHost": "hotspot.local"
 }
 ```
+
+`hotspotHost` هو الاسم الذي يعرّفه DNS الراوتر إلى صفحة الهوتسبوت (IP → DNS Static: `hotspot.local` → IP الراوتر).
+التطبيق يطلب `http://hotspot.local/match-config.json` و`/api.json` عبر الواي فاي **دون استخدام IP الـ Gateway**.
+
+في MikroTik: IP → DNS → Static أضف `hotspot.local` = IP الراوتر، وWalled Garden يسمح بهذا الاسم قبل الدخول.
 
 المسار: `http://<gateway>/match-config.json`  
 (بديل مدعوم: `http://<gateway>/.well-known/match.json`)

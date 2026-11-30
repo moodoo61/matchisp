@@ -52,7 +52,17 @@ data class AgentItem(
     val address: String = "",
     val phone: String = "",
     val region: String = "",
-)
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val regionLatitude: Double? = null,
+    val regionLongitude: Double? = null,
+    val distanceKm: Double? = null,
+    val regionDistanceKm: Double? = null,
+) {
+    fun mapLatitude(): Double? = latitude ?: regionLatitude
+    fun mapLongitude(): Double? = longitude ?: regionLongitude
+    fun hasMapPoint(): Boolean = mapLatitude() != null && mapLongitude() != null
+}
 
 data class SecurityConfig(
     val enabled: Boolean = true,

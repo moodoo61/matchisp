@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MatchCallTest" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">#0EA5E9</item>
+        <item name="colorPrimaryVariant">#0284C7</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#3B82F6</item>
+        <item name="android:statusBarColor">#0EA5E9</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#F1F5F9</item>
+        <item name="colorOnSurface">#0F172A</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="android:fontFamily">@font/tajawal</item>
+        <item name="fontFamily">@font/tajawal</item>
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:textViewStyle">@style/Match.TextView</item>
+        <item name="buttonStyle">@style/Match.Button</item>
+        <item name="materialButtonStyle">@style/Match.MaterialButton</item>
+    </style>
+</resources>

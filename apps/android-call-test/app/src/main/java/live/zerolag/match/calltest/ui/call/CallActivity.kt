@@ -11,7 +11,7 @@ import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import live.zerolag.match.calltest.ui.RtlActivity
 import androidx.lifecycle.lifecycleScope
 import live.zerolag.match.calltest.AppPermissions
 import live.zerolag.match.calltest.CallForegroundService
@@ -30,7 +30,7 @@ import live.zerolag.match.calltest.ui.login.HotspotLoginActivity
 import live.zerolag.match.calltest.ui.status.HomeActivity
 import kotlinx.coroutines.launch
 
-class CallActivity : AppCompatActivity() {
+class CallActivity : RtlActivity() {
     private lateinit var binding: ActivityCallBinding
     private lateinit var prefs: Prefs
     private lateinit var sounds: CallSounds

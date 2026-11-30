@@ -3,74 +3,90 @@ package live.zerolag.match.calltest.hotspot
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import live.zerolag.match.calltest.Prefs
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * يفحص Gateway + match-config.json + api.json لتحديد الشبكة وحالة الدخول.
+ * يفحص دومين الهوتسبوت فقط (hotspotHost) + match-config.json + api.json.
  */
-class MatchNetworkProbe(
-    private val http: OkHttpClient = HotspotHttp.client,
-) {
+class MatchNetworkProbe {
+    private val http: OkHttpClient get() = HotspotHttp.client
+
     suspend fun probe(context: Context): MatchNetworkState = withContext(Dispatchers.IO) {
-        val gw = GatewayResolver.resolve(context)
+        val wifi = WifiNetwork.find(context)
             ?: return@withContext MatchNetworkState.NoNetwork
+        HotspotHttp.bind(wifi)
+        WifiNetwork.bindProcess(context)
+        val prefs = Prefs(context)
+        val hosts = GatewayResolver.candidateHosts(context)
+        if (hosts.isEmpty()) return@withContext MatchNetworkState.NoNetwork
 
-        val config = fetchMatchConfig(gw.baseUrl)
-        val apiJson = runCatching { getBody("${gw.baseUrl}/api.json") }.getOrNull()
-        val captive = apiJson?.let { parseCaptive(it) }
-        val htmlFallback = if (captive == null) {
-            runCatching {
-                HotspotSessionClient.parseStatus(getBody("${gw.baseUrl}/status"))
-            }.getOrNull()
-        } else null
-
-        val status = when {
-            captive != null -> captive
-            htmlFallback != null -> CaptiveStatus(
-                captive = !htmlFallback.loggedIn,
-                rawOk = true,
-            )
-            else -> null
-        }
-
-        // شبكة Match: وجود match-config أو api.json صالح من هوتسبوت MikroTik
-        val onMatch = config?.isMatch == true || status?.rawOk == true
-        if (!onMatch) {
-            return@withContext MatchNetworkState.GatewayOnly(
-                gateway = gw,
-                reason = "البوابة ${gw.gateway} ليست شبكة Match (لا match-config.json ولا api.json)",
-            )
-        }
-
-        val username = if (status?.captive == false) {
-            StatusFieldsParser.parseApiJson(apiJson.orEmpty())?.username?.takeIf { it.isNotBlank() }
-                ?: runCatching {
-                    HotspotSessionClient.extractUsername(getBody("${gw.baseUrl}/status"))
+        var lastGw: GatewayResolver.Result? = null
+        for (host in hosts) {
+            val gw = GatewayResolver.Result.fromHost(host)
+            lastGw = gw
+            val config = fetchMatchConfig(gw.baseUrl)
+            val chosen = config?.hotspotHost?.takeIf { it.isNotBlank() }?.let {
+                GatewayResolver.Result.fromHost(it)
+            } ?: gw
+            val apiJson = runCatching { getBody("${chosen.baseUrl}/api.json") }.getOrNull()
+                ?: if (chosen.baseUrl != gw.baseUrl) {
+                    runCatching { getBody("${gw.baseUrl}/api.json") }.getOrNull()
+                } else null
+            val captive = apiJson?.let { parseCaptive(it) }
+            val htmlFallback = if (captive == null) {
+                runCatching {
+                    HotspotSessionClient.parseStatus(getBody("${chosen.baseUrl}/status"))
                 }.getOrNull()
-        } else null
-
-        val resolved = status ?: CaptiveStatus(captive = true, rawOk = false)
-        MatchNetworkState.OnMatchNetwork(
-            gateway = gw,
-            config = config,
-            captive = resolved,
-            username = username,
-        ).also { state ->
-            if (state.loggedIn) {
-                val user = username?.takeIf { it.isNotBlank() }
-                    ?: HotspotSession.username.takeIf { it.isNotBlank() }
-                    ?: ""
-                HotspotSession.markLoggedIn(gw.gateway, gw.baseUrl, user)
-            } else {
-                HotspotSession.applyProbe(
-                    gw,
-                    MikroTikStatus(loggedIn = false, username = null),
+            } else null
+            val status = when {
+                captive != null -> captive
+                htmlFallback != null -> CaptiveStatus(
+                    captive = !htmlFallback.loggedIn,
+                    rawOk = true,
                 )
+                else -> null
+            }
+            val onMatch = config?.isMatch == true || status?.rawOk == true
+            if (!onMatch) continue
+
+            prefs.hotspotHost = chosen.gateway
+
+            val username = if (status?.captive == false) {
+                StatusFieldsParser.parseApiJson(apiJson.orEmpty())?.username?.takeIf { it.isNotBlank() }
+                    ?: runCatching {
+                        HotspotSessionClient.extractUsername(getBody("${chosen.baseUrl}/status"))
+                    }.getOrNull()
+            } else null
+
+            val resolved = status ?: CaptiveStatus(captive = true, rawOk = false)
+            return@withContext MatchNetworkState.OnMatchNetwork(
+                gateway = chosen,
+                config = config,
+                captive = resolved,
+                username = username,
+            ).also { state ->
+                if (state.loggedIn) {
+                    val user = username?.takeIf { it.isNotBlank() }
+                        ?: HotspotSession.username.takeIf { it.isNotBlank() }
+                        ?: ""
+                    HotspotSession.markLoggedIn(chosen.gateway, chosen.baseUrl, user)
+                } else {
+                    HotspotSession.applyProbe(
+                        chosen,
+                        MikroTikStatus(loggedIn = false, username = null),
+                    )
+                }
             }
         }
+
+        MatchNetworkState.GatewayOnly(
+            gateway = lastGw ?: GatewayResolver.Result.fromHost(hosts.first()),
+            reason = "لم يُعثر على match-config.json أو api.json عبر الدومين: ${hosts.joinToString("، ")}",
+        )
     }
 
     fun fetchMatchConfigSync(baseUrl: String): MatchConfig? = fetchMatchConfig(baseUrl)
@@ -111,12 +127,14 @@ class MatchNetworkProbe(
         fun parseMatchConfig(json: String): MatchConfig? {
             return try {
                 val o = JSONObject(json)
+                val host = o.optString("hotspotHost").ifBlank { o.optString("hotspotBase") }
                 MatchConfig(
                     service = o.optString("service"),
                     version = o.optInt("v", 1),
                     name = o.optString("name", "Match"),
                     apiBase = o.optString("apiBase").trim().trimEnd('/'),
                     adminBase = o.optString("adminBase").trim().trimEnd('/'),
+                    hotspotHost = GatewayResolver.normalizeHost(host),
                 )
             } catch (_: Exception) {
                 null

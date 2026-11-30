@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bottomDock"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#FFFFFF"
+    android:elevation="10dp"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_login_tabs" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E2E8F0" />
+
+    <TextView
+        android:id="@+id/appFooter"
+        style="@style/Match.Footer"
+        android:background="#FFFFFF"
+        android:elevation="0dp"
+        android:text="تطوير م,محمد فؤاد" />
+</LinearLayout>

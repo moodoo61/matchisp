@@ -10,8 +10,15 @@ data class MatchConfig(
     val name: String,
     val apiBase: String,
     val adminBase: String,
+    val hotspotHost: String = "",
 ) {
     val isMatch: Boolean get() = service.equals("match", ignoreCase = true) && apiBase.isNotBlank()
+
+    fun hotspotBase(): String? {
+        val h = hotspotHost.trim().removePrefix("http://").removePrefix("https://").substringBefore('/').trim()
+        if (h.isBlank()) return null
+        return "http://$h"
+    }
 }
 
 /** حالة جلسة الهوتسبوت من api.json على الراوتر */

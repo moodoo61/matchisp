@@ -13,11 +13,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import live.zerolag.match.calltest.ui.RtlActivity
 import androidx.lifecycle.lifecycleScope
 import live.zerolag.match.calltest.AppPermissions
 import live.zerolag.match.calltest.Prefs
 import live.zerolag.match.calltest.content.LoginContentBundle
+import live.zerolag.match.calltest.content.LoginContentStore
 import live.zerolag.match.calltest.content.MatchApiLocator
 import live.zerolag.match.calltest.content.PublicLoginApi
 import live.zerolag.match.calltest.content.RemoteImage
@@ -34,12 +35,11 @@ import live.zerolag.match.calltest.hotspot.MikroTikLoginContext
 import live.zerolag.match.calltest.hotspot.NetworkMonitor
 import live.zerolag.match.calltest.ui.status.HomeActivity
 import live.zerolag.match.calltest.ui.widget.NetworkBar
-import live.zerolag.match.calltest.ui.widget.ServiceCards
 import live.zerolag.match.calltest.ui.widget.spinnerAdapter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class HotspotLoginActivity : AppCompatActivity() {
+class HotspotLoginActivity : RtlActivity() {
     private lateinit var binding: ActivityHotspotLoginBinding
     private lateinit var prefs: Prefs
     private lateinit var blocker: HotBlocker
@@ -79,17 +79,13 @@ class HotspotLoginActivity : AppCompatActivity() {
         binding.btnRetryGateway.setOnClickListener { boot() }
         binding.btnRetryOffline.setOnClickListener { boot() }
         binding.guestLoginLink.setOnClickListener { toggleGuestMode() }
-        binding.tabServices.setOnClickListener { showInfo("services") }
-        binding.tabPricing.setOnClickListener { showInfo("pricing") }
-        binding.tabSales.setOnClickListener { showInfo("sales") }
-        binding.tabContact.setOnClickListener { showInfo("contact") }
-        binding.tabMore.setOnClickListener { openMore() }
         binding.checkRemember.isChecked = prefs.rememberHotspot
         binding.checkBlockUpdates.isChecked = prefs.blockUpdates
         binding.cardLayout.setEndIconOnClickListener { showCardHistory() }
         binding.btnShowPassword.setOnClickListener {
             setPasswordFieldVisible(binding.passwordLayout.visibility != View.VISIBLE)
         }
+        bindFormScroll()
         if (prefs.rememberHotspot && prefs.hotspotUsername.isNotBlank()) {
             binding.inputCard.setText(prefs.hotspotUsername)
             binding.inputPassword.setText(prefs.hotspotPassword)
@@ -138,6 +134,7 @@ class HotspotLoginActivity : AppCompatActivity() {
             binding.bootProgress.visibility = View.VISIBLE
             binding.screenLogin.visibility = View.GONE
             binding.screenOffline.visibility = View.GONE
+            LoginTabs.hide(this)
         }
 
         bootJob = lifecycleScope.launch {
@@ -171,6 +168,8 @@ class HotspotLoginActivity : AppCompatActivity() {
                         val apiBase = MatchApiLocator.resolve(prefs, state.config)
                         api = PublicLoginApi(apiBase)
                         content = runCatching { api!!.loadAll() }.getOrDefault(LoginContentBundle())
+                        LoginContentStore.bundle = content
+                        LoginContentStore.api = api
                         blocker.applyConfig(
                             content.security.enabled,
                             content.security.tryCount,
@@ -180,6 +179,7 @@ class HotspotLoginActivity : AppCompatActivity() {
                         binding.bootProgress.visibility = View.GONE
                         binding.screenOffline.visibility = View.GONE
                         binding.screenLogin.visibility = View.VISIBLE
+                        LoginTabs.bind(this@HotspotLoginActivity, LoginTabs.HOME)
                         refreshBlockUi()
                         if (blocker.isBlocked()) handler.post(blockTicker)
                     }
@@ -196,6 +196,7 @@ class HotspotLoginActivity : AppCompatActivity() {
         binding.screenOffline.visibility = View.VISIBLE
         binding.offlineTitle.text = title
         binding.offlineDetail.text = detail
+        LoginTabs.hide(this)
         HotspotSession.markLoggedOut()
     }
 
@@ -226,7 +227,10 @@ class HotspotLoginActivity : AppCompatActivity() {
         if (labels.isNotEmpty()) {
             binding.speedDropdown.setText(labels[idx.coerceIn(0, labels.lastIndex)], false)
         }
-        binding.speedDropdown.setOnClickListener { binding.speedDropdown.showDropDown() }
+        binding.speedDropdown.setOnClickListener {
+            scrollFormIntoView()
+            binding.speedDropdown.showDropDown()
+        }
         binding.speedDropdown.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) binding.speedDropdown.showDropDown()
         }
@@ -237,7 +241,6 @@ class HotspotLoginActivity : AppCompatActivity() {
         } else {
             binding.guestLoginLink.visibility = View.GONE
         }
-        showInfo("services")
         hideLoginError()
     }
 
@@ -317,6 +320,36 @@ class HotspotLoginActivity : AppCompatActivity() {
     private fun setPasswordFieldVisible(visible: Boolean) {
         binding.passwordLayout.visibility = if (visible) View.VISIBLE else View.GONE
         binding.btnShowPassword.alpha = if (visible) 0.45f else 1f
+        if (visible) scrollFormIntoView()
+    }
+
+    private fun bindFormScroll() {
+        val fields = listOf(binding.inputCard, binding.inputPassword, binding.speedDropdown)
+        fields.forEach { field ->
+            field.setOnFocusChangeListener { _, hasFocus ->
+                if (hasFocus) scrollFormIntoView()
+            }
+            field.setOnClickListener { scrollFormIntoView() }
+        }
+    }
+
+    private fun scrollFormIntoView() {
+        val scroll = binding.screenLogin
+        val target = binding.loginRow
+        val run = Runnable {
+            val content = scroll.getChildAt(0) ?: return@Runnable
+            var y = target.top
+            var parent = target.parent as? View
+            while (parent != null && parent !== content) {
+                y += parent.top
+                parent = parent.parent as? View
+            }
+            val pad = (12 * resources.displayMetrics.density).toInt()
+            val dest = (y + target.height - scroll.height + pad).coerceAtLeast(0)
+            scroll.smoothScrollTo(0, dest)
+        }
+        scroll.post(run)
+        scroll.postDelayed(run, 280)
     }
 
     private fun doLogin() {
@@ -432,122 +465,6 @@ class HotspotLoginActivity : AppCompatActivity() {
         binding.btnHotspotLogin.isEnabled = false
     }
 
-    private fun highlightTab(kind: String) {
-        fun apply(view: TextView, id: String, filled: Boolean) {
-            val selected = kind == id
-            view.alpha = 1f
-            when {
-                filled && selected -> {
-                    view.setBackgroundResource(R.drawable.bg_tab_filled)
-                    view.setTextColor(0xFFFFFFFF.toInt())
-                }
-                filled && !selected -> {
-                    view.setBackgroundResource(R.drawable.bg_tab_filled)
-                    view.setTextColor(0xFFFFFFFF.toInt())
-                    view.alpha = 0.45f
-                }
-                selected -> {
-                    view.setBackgroundResource(R.drawable.bg_tab_underline)
-                    view.setTextColor(0xFF0EA5E9.toInt())
-                }
-                else -> {
-                    view.background = null
-                    view.setTextColor(0xFF64748B.toInt())
-                }
-            }
-        }
-        apply(binding.tabServices, "services", true)
-        apply(binding.tabPricing, "pricing", false)
-        apply(binding.tabSales, "sales", false)
-        apply(binding.tabContact, "contact", false)
-        apply(binding.tabMore, "more", true)
-    }
-
-    private fun showInfo(kind: String) {
-        highlightTab(kind)
-        val panel = binding.infoPanel
-        panel.removeAllViews()
-        val title = TextView(this).apply {
-            setTextColor(0xFF0F172A.toInt())
-            textSize = 16f
-            setPadding(0, 0, 0, 8)
-        }
-        panel.addView(title)
-        when (kind) {
-            "services" -> {
-                title.text = "خدمات مجانية"
-                val grid = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                    )
-                }
-                panel.addView(grid)
-                ServiceCards.bind(this, grid, content.services)
-            }
-            "pricing" -> {
-                title.text = "باقات الإنترنت"
-                content.packages.forEach { p ->
-                    panel.addView(TextView(this).apply {
-                        text = "${p.name} — ${p.price} · ${p.download} · ${p.validity}"
-                        setTextColor(0xFF334155.toInt())
-                        setPadding(0, 6, 0, 6)
-                    })
-                }
-                if (content.packages.isEmpty()) panel.addView(emptyNote("لا توجد باقات"))
-            }
-            "sales" -> {
-                title.text = "نقاط المبيعات"
-                content.agents.forEach { a ->
-                    panel.addView(TextView(this).apply {
-                        text = listOf(a.name, a.shop, a.address, a.phone, a.region)
-                            .filter { it.isNotBlank() }.joinToString(" · ")
-                        setTextColor(0xFF334155.toInt())
-                        setPadding(0, 6, 0, 6)
-                    })
-                }
-                if (content.agents.isEmpty()) panel.addView(emptyNote("لا توجد نقاط بيع"))
-            }
-            "contact" -> {
-                title.text = "تواصل معنا"
-                content.contacts.forEach { c ->
-                    panel.addView(linkRow("${c.display}: ${c.value}", c.value))
-                }
-                if (content.contacts.isEmpty()) panel.addView(emptyNote("لا توجد وسائل تواصل"))
-            }
-        }
-    }
-
-    private fun openMore() {
-        val url = content.morePageUrl
-        if (url.isBlank()) {
-            toast("رابط المزيد غير متاح")
-            return
-        }
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    }
-
-    private fun linkRow(label: String, url: String): TextView = TextView(this).apply {
-        text = label
-        setTextColor(0xFF0284C7.toInt())
-        setPadding(0, 8, 0, 8)
-        if (url.startsWith("http")) {
-            setOnClickListener {
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-            }
-        } else if (url.matches(Regex("^[+0-9].*"))) {
-            setOnClickListener {
-                runCatching { startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$url"))) }
-            }
-        }
-    }
-
-    private fun emptyNote(msg: String): TextView = TextView(this).apply {
-        text = msg
-        setTextColor(0xFF94A3B8.toInt())
-    }
-
     private fun goHome() {
         CaptivePortalAck.notifyInternetReady(this)
         val user = listOf(
@@ -563,18 +480,23 @@ class HotspotLoginActivity : AppCompatActivity() {
     }
 
     private fun showCardHistory() {
-        val history = prefs.cardHistory().asReversed()
+        val history = prefs.cardHistory()
         if (history.isEmpty()) {
             toast("لا توجد كروت سابقة")
             return
         }
-        val adapter = object : ArrayAdapter<Pair<String, String>>(this, R.layout.item_card_history, history) {
+        val adapter = object : ArrayAdapter<Prefs.SavedCard>(this, R.layout.item_card_history, history) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = convertView ?: layoutInflater.inflate(R.layout.item_card_history, parent, false)
                 val item = getItem(position) ?: return view
-                view.findViewById<TextView>(R.id.cardUser).text = item.first
-                view.findViewById<TextView>(R.id.cardHint).text =
-                    if (item.second.isNotBlank()) "كلمة مرور محفوظة" else "بدون كلمة مرور"
+                view.findViewById<TextView>(R.id.cardUser).text = item.username
+                val hint = view.findViewById<TextView>(R.id.cardHint)
+                if (item.lastLoginAt > 0L) {
+                    hint.text = formatCardLoginAt(item.lastLoginAt)
+                    hint.visibility = View.VISIBLE
+                } else {
+                    hint.visibility = View.GONE
+                }
                 return view
             }
         }
@@ -582,12 +504,17 @@ class HotspotLoginActivity : AppCompatActivity() {
             .setTitle("الكروت السابقة")
             .setAdapter(adapter) { _, which ->
                 val item = history.getOrNull(which) ?: return@setAdapter
-                binding.inputCard.setText(item.first)
-                binding.inputPassword.setText(item.second)
-                if (item.second.isNotBlank()) setPasswordFieldVisible(true)
+                binding.inputCard.setText(item.username)
+                binding.inputPassword.setText(item.password)
+                if (item.password.isNotBlank()) setPasswordFieldVisible(true)
             }
             .setNegativeButton("إغلاق", null)
             .show()
+    }
+
+    private fun formatCardLoginAt(at: Long): String {
+        val fmt = java.text.SimpleDateFormat("dd/MM/yyyy  HH:mm", java.util.Locale.US)
+        return fmt.format(java.util.Date(at))
     }
 
     private fun refreshNetworkBar(gatewayHost: String? = null) {
@@ -600,7 +527,7 @@ class HotspotLoginActivity : AppCompatActivity() {
         val ver = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrDefault("")
-        binding.appFooter.text = "إصدار $ver  ·  تطوير م,محمد فؤاد"
+        findViewById<TextView>(R.id.appFooter).text = "إصدار $ver  ·  تطوير م,محمد فؤاد"
     }
 
     private fun toast(msg: String) {

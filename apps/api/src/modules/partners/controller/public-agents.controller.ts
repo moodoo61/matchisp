@@ -1,6 +1,7 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../../../common/guards';
+import { QueryPublicAgentsDto } from '../dto/query-public-agents.dto';
 import { AgentsService } from '../service/agents.service';
 
 /** نقطة عامة لنقاط المبيعات / الوكلاء — متوافقة مع سكربت العميل */
@@ -11,7 +12,7 @@ export class PublicAgentsController {
 
   @Public()
   @Get()
-  list() {
-    return this.agents.listPublic();
+  list(@Query() query: QueryPublicAgentsDto) {
+    return this.agents.listPublic(query.lat, query.lng);
   }
 }

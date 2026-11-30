@@ -1,7 +1,5 @@
 package live.zerolag.match.calltest.ui.widget
 
-import android.content.Intent
-import android.net.Uri
 import android.view.LayoutInflater
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -11,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import live.zerolag.match.calltest.R
 import live.zerolag.match.calltest.content.RemoteImage
 import live.zerolag.match.calltest.content.ServiceItem
+import live.zerolag.match.calltest.ui.services.ServiceLauncher
 
 object ServiceCards {
     data class Extra(
@@ -64,8 +63,8 @@ object ServiceCards {
             card.setOnClickListener {
                 if (click != null) {
                     click()
-                } else if (item.url.startsWith("http")) {
-                    runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url))) }
+                } else {
+                    ServiceLauncher.open(activity, item.url, item.name)
                 }
             }
             row!!.addView(card)
