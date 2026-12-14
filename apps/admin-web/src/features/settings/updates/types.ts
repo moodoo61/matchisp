@@ -70,6 +70,8 @@ export type UpdateJobStatus = {
   recovered?: boolean;
 };
 
+export const UPDATE_DONE_MESSAGE = 'اكتمل التحديث';
+
 export type PipelineStepState = 'pending' | 'active' | 'done' | 'failed';
 
 export const PIPELINE_STEPS: {

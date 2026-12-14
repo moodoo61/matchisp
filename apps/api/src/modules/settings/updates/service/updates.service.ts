@@ -14,7 +14,10 @@ import { mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
 import { promisify } from 'util';
 import { AuditService } from '../../../audit/audit.service';
-import type { UpdateJobStatus } from '../types/update-job';
+import {
+  UPDATE_DONE_MESSAGE,
+  type UpdateJobStatus,
+} from '../types/update-job';
 import { UpdateJobStore } from './update-job-store';
 
 export type {
@@ -423,11 +426,35 @@ export class UpdatesService implements OnModuleInit {
     repoRoot: string,
     options?: { reconcile?: boolean },
   ): Promise<UpdateJobStatus> {
-    const job = await this.jobs.read(repoRoot);
+    const job = await this.normalizeCompletedJob(
+      repoRoot,
+      await this.jobs.read(repoRoot),
+    );
     if (options?.reconcile !== false && job.running) {
       return this.reconcileActiveJob(repoRoot, job);
     }
     return job;
+  }
+
+  /** يزيل رسالة «جارٍ إعادة التشغيل» إن بقيت بعد اكتمال المهمة */
+  private async normalizeCompletedJob(
+    repoRoot: string,
+    job: UpdateJobStatus,
+  ): Promise<UpdateJobStatus> {
+    if (job.phase !== 'done' || job.message === UPDATE_DONE_MESSAGE) {
+      return job;
+    }
+    return this.jobs.write(repoRoot, {
+      jobId: job.jobId,
+      phase: 'done',
+      ok: true,
+      message: UPDATE_DONE_MESSAGE,
+      startedAt: job.startedAt,
+      updatedAt: job.updatedAt,
+      finishedAt: job.finishedAt,
+      error: null,
+      pid: null,
+    });
   }
 
   private async reconcileActiveJob(
@@ -465,7 +492,7 @@ export class UpdatesService implements OnModuleInit {
         jobId: job.jobId,
         phase: 'done',
         ok: true,
-        message: 'اكتمل التحديث — عادت الخدمات بعد إعادة التشغيل',
+        message: UPDATE_DONE_MESSAGE,
         startedAt: job.startedAt,
         updatedAt: nowIso,
         finishedAt: nowIso,

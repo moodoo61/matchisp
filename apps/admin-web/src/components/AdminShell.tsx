@@ -10,7 +10,6 @@ import {
   IconClose,
   IconMenu,
   SidebarNav,
-  ToastProvider,
   type NavItem,
 } from '@/shared/ui';
 
@@ -440,8 +439,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <ToastProvider>
-      <div className={`shell${navOpen ? ' nav-open' : ''}`}>
+    <div className={`shell${navOpen ? ' nav-open' : ''}`}>
         <header className="shell-topbar">
           <button
             type="button"
@@ -475,7 +473,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </button>
         </aside>
         <main className="content content-compact">{children}</main>
-      </div>
-    </ToastProvider>
+    </div>
   );
 }

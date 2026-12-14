@@ -254,7 +254,7 @@ if [[ -z "$RESTART_MODE" && -x "$ROOT/dev.sh" ]]; then
 fi
 
 if [[ "$RESTART_MODE" == "systemd" ]]; then
-  write_status "done" true "اكتمل التحديث — جارٍ إعادة تشغيل tsetisp" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  write_status "done" true "اكتمل التحديث" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "إعادة تشغيل خدمة tsetisp..."
   trap - ERR EXIT INT TERM
   if systemctl restart tsetisp.service; then
@@ -266,7 +266,7 @@ if [[ "$RESTART_MODE" == "systemd" ]]; then
 fi
 
 if [[ "$RESTART_MODE" == "devsh" ]]; then
-  write_status "done" true "اكتمل التحديث — جارٍ إعادة التشغيل عبر dev.sh" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  write_status "done" true "اكتمل التحديث" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "إعادة تشغيل عبر ./dev.sh restart..."
   trap - ERR EXIT INT TERM
   set +e
@@ -281,7 +281,7 @@ if [[ "$RESTART_MODE" == "devsh" ]]; then
   exit 1
 fi
 
-write_status "done" true "اكتمل التحديث — أعد التشغيل يدوياً إن لزم" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+write_status "done" true "اكتمل التحديث" "" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 trap - ERR EXIT INT TERM
 echo "لا توجد خدمة معروفة لإعادة التشغيل — أعد التشغيل يدوياً"
 echo "==== $(date -Is) انتهى بدون إعادة تشغيل ===="

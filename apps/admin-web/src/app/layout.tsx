@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AppProviders } from '@/components/AppProviders';
 import { UiFontApplicator } from '@/features/settings/general/components/UiFontApplicator';
 import './globals.css';
 
@@ -15,8 +16,10 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <UiFontApplicator />
-        {children}
+        <AppProviders>
+          <UiFontApplicator />
+          {children}
+        </AppProviders>
       </body>
     </html>
   );

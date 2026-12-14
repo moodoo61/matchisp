@@ -32,6 +32,9 @@ export type UpdateJobStatus = {
 
 export const UPDATE_JOB_LOG_REL = 'var/logs/system-update.log';
 
+/** رسالة الاكتمال المعروضة بعد انتهاء إعادة التشغيل */
+export const UPDATE_DONE_MESSAGE = 'اكتمل التحديث';
+
 export const ACTIVE_JOB_PHASES = new Set<UpdateJobPhase>([
   'pulling',
   'queued',

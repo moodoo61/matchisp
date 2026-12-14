@@ -1,5 +1,6 @@
 import {
   PIPELINE_STEPS,
+  UPDATE_DONE_MESSAGE,
   resolveStepStates,
   type UpdateJobPhase,
   type UpdateJobStatus,
@@ -17,9 +18,11 @@ export function UpdatesPipeline({ job, lastActivePhase, awaitingApi }: Props) {
 
   const stepStates = resolveStepStates(job.phase, lastActivePhase);
   const message =
-    awaitingApi && (job.phase === 'restart' || job.running)
-      ? 'بانتظار عودة الخدمات بعد إعادة التشغيل…'
-      : job.message;
+    job.phase === 'done'
+      ? UPDATE_DONE_MESSAGE
+      : awaitingApi && (job.phase === 'restart' || job.running)
+        ? 'بانتظار عودة الخدمات بعد إعادة التشغيل…'
+        : job.message;
 
   return (
     <div

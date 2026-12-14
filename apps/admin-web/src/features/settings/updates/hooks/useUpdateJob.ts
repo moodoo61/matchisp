@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getUpdateJob } from '@/features/settings/updates/api';
 import {
+  UPDATE_DONE_MESSAGE,
   isStaleJobUpdate,
   isTerminalJobPhase,
   type UpdateJobPhase,
@@ -132,7 +133,7 @@ export function useUpdateJob(enabled: boolean) {
       setPolling(false);
       setAwaitingApi(false);
       if (kind === 'done') {
-        toast.success(next.message || 'اكتمل التحديث بنجاح');
+        toast.success(UPDATE_DONE_MESSAGE);
       } else {
         toast.error(next.error || next.message || 'فشل التحديث');
       }
