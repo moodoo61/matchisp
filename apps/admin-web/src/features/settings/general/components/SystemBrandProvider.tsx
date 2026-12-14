@@ -10,7 +10,12 @@ import {
   type ReactNode,
 } from 'react';
 import { getGeneralUiTheme } from '@/features/settings/general/api';
+import { BrowserTabBrand } from '@/features/settings/general/components/BrowserTabBrand';
 import { DEFAULT_GENERAL_SETTINGS } from '@/features/settings/general/constants';
+import {
+  applyBrowserFavicon,
+  applyBrowserTitle,
+} from '@/features/settings/general/lib/apply-browser-brand';
 
 export type SystemBrand = {
   systemName: string;
@@ -31,7 +36,7 @@ const FALLBACK: SystemBrand = {
   logoSrc: null,
 };
 
-/** اسم النظام وشعاره عبر الواجهة كاملة (شِل + دخول) */
+/** اسم النظام وشعاره عبر الواجهة كاملة (شِل + دخول + تبويب المتصفح) */
 export function SystemBrandProvider({ children }: { children: ReactNode }) {
   const [brand, setBrand] = useState<SystemBrand>(FALLBACK);
   const [ready, setReady] = useState(false);
@@ -41,15 +46,13 @@ export function SystemBrandProvider({ children }: { children: ReactNode }) {
       const theme = await getGeneralUiTheme();
       const name = theme.systemName?.trim() || FALLBACK.systemName;
       const logoUrl = theme.logoUrl?.trim() || '';
-      // تفضيل المسار النسبي عبر proxy الواجهة
       const logoSrc =
         (logoUrl.startsWith('/') ? logoUrl : '') ||
         theme.logoAbsoluteUrl?.trim() ||
         null;
       setBrand({ systemName: name, logoUrl, logoSrc });
-      if (typeof document !== 'undefined' && name) {
-        document.title = name;
-      }
+      applyBrowserTitle(name);
+      applyBrowserFavicon(logoSrc);
     } catch {
       /* الإبقاء على القيمة الحالية / الافتراضية */
     } finally {
@@ -68,6 +71,7 @@ export function SystemBrandProvider({ children }: { children: ReactNode }) {
 
   return (
     <SystemBrandContext.Provider value={value}>
+      <BrowserTabBrand />
       {children}
     </SystemBrandContext.Provider>
   );

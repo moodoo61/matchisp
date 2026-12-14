@@ -476,7 +476,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               ) : null}
               <span className="brand-title">{systemName}</span>
             </div>
-            <span>نظام إدارة مكتب خدمات إنترنت</span>
+            <span>نظام إدارة خدمات الشبكة</span>
           </div>
           <SidebarNav
             items={navItems}

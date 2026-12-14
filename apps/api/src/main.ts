@@ -95,7 +95,7 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('ISP Admin API')
-    .setDescription('نظام إدارة مكتب خدمات إنترنت — المرحلة أ')
+    .setDescription('نظام إدارة خدمات الشبكة — المرحلة أ')
     .setVersion('0.1.0')
     .addBearerAuth()
     .build();
