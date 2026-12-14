@@ -8,11 +8,19 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { spawn, execFile, execFileSync } from 'child_process';
+import { randomUUID } from 'crypto';
 import { appendFileSync, existsSync, openSync } from 'fs';
-import { readFile, writeFile, mkdir } from 'fs/promises';
+import { mkdir } from 'fs/promises';
 import { dirname, join } from 'path';
 import { promisify } from 'util';
 import { AuditService } from '../../../audit/audit.service';
+import type { UpdateJobStatus } from '../types/update-job';
+import { UpdateJobStore } from './update-job-store';
+
+export type {
+  UpdateJobPhase,
+  UpdateJobStatus,
+} from '../types/update-job';
 
 const execFileAsync = promisify(execFile);
 
@@ -57,50 +65,7 @@ export type ApplyUpdateResult = {
   message: string;
 };
 
-export type UpdateJobPhase =
-  | 'idle'
-  | 'pulling'
-  | 'queued'
-  | 'install'
-  | 'build'
-  | 'env'
-  | 'databases'
-  | 'generate'
-  | 'migrate'
-  | 'restart'
-  | 'done'
-  | 'failed';
-
-export type UpdateJobStatus = {
-  phase: UpdateJobPhase;
-  ok: boolean;
-  message: string;
-  startedAt: string | null;
-  updatedAt: string | null;
-  finishedAt: string | null;
-  error: string | null;
-  pid: number | null;
-  logPath: string;
-  logTail: string;
-  running: boolean;
-  /** true إذا أُغلقت مهمة عالقة تلقائياً */
-  recovered?: boolean;
-};
-
-const ACTIVE_JOB_PHASES = new Set<UpdateJobPhase>([
-  'pulling',
-  'queued',
-  'install',
-  'build',
-  'env',
-  'databases',
-  'generate',
-  'migrate',
-  'restart',
-]);
-
 const GIT_TIMEOUT_MS = 120_000;
-const LOG_TAIL_BYTES = 8_000;
 /** إن اختفت عملية التحديث ولم تُحدَّث الحالة خلال هذه المدة → فشل */
 const STALE_WITHOUT_PROCESS_MS = 90_000;
 /** مهلة قصوى لأي مهمة تحديث نشطة */
@@ -113,7 +78,10 @@ export class UpdatesService implements OnModuleInit {
   private readonly logger = new Logger(UpdatesService.name);
   private busy = false;
 
-  constructor(private readonly audit: AuditService) {}
+  constructor(
+    private readonly audit: AuditService,
+    private readonly jobs: UpdateJobStore,
+  ) {}
 
   async onModuleInit() {
     try {
@@ -185,16 +153,21 @@ export class UpdatesService implements OnModuleInit {
     }
 
     const now = new Date().toISOString();
-    await this.writeJobStatus(repoRoot, {
-      phase: 'failed',
-      ok: false,
-      message: 'أُلغي التحديث يدوياً وأُعيد ضبط الحالة',
-      startedAt: current.startedAt,
-      updatedAt: now,
-      finishedAt: now,
-      error: 'أُلغي التحديث يدوياً وأُعيد ضبط الحالة',
-      pid: null,
-    });
+    await this.jobs.write(
+      repoRoot,
+      {
+        jobId: current.jobId,
+        phase: 'failed',
+        ok: false,
+        message: 'أُلغي التحديث يدوياً وأُعيد ضبط الحالة',
+        startedAt: current.startedAt,
+        updatedAt: now,
+        finishedAt: now,
+        error: 'أُلغي التحديث يدوياً وأُعيد ضبط الحالة',
+        pid: null,
+      },
+      { force: true },
+    );
 
     await this.audit.log({
       actorId,
@@ -227,8 +200,10 @@ export class UpdatesService implements OnModuleInit {
 
     this.busy = true;
     const startedAt = new Date().toISOString();
+    const jobId = randomUUID();
     try {
-      await this.writeJobStatus(repoRoot, {
+      await this.jobs.write(repoRoot, {
+        jobId,
         phase: 'pulling',
         ok: true,
         message: 'جارٍ تنزيل التحديث من المستودع…',
@@ -280,7 +255,8 @@ export class UpdatesService implements OnModuleInit {
 
       const after = await this.buildStatus(before.repoRoot, true, false);
       const queuedAt = new Date().toISOString();
-      await this.writeJobStatus(before.repoRoot, {
+      await this.jobs.write(before.repoRoot, {
+        jobId,
         phase: 'queued',
         ok: true,
         message:
@@ -292,7 +268,7 @@ export class UpdatesService implements OnModuleInit {
         pid: process.pid,
       });
       // فوراً — لا setTimeout: nest --watch يُعاد بعد git pull ويلغي المؤقتات
-      await this.launchPostUpdate(before.repoRoot, startedAt);
+      await this.launchPostUpdate(before.repoRoot, jobId, startedAt);
 
       await this.audit.log({
         actorId,
@@ -327,7 +303,7 @@ export class UpdatesService implements OnModuleInit {
       }
       const msg =
         err instanceof Error ? err.message : 'فشل غير متوقع أثناء التحديث';
-      await this.failJob(repoRoot, startedAt, msg);
+      await this.failJob(repoRoot, jobId, startedAt, msg);
       throw err;
     } finally {
       this.busy = false;
@@ -339,19 +315,24 @@ export class UpdatesService implements OnModuleInit {
    * مهم: لا تؤجّل بـ setTimeout — بعد git pull يعيد nest --watch تشغيل
    * العملية ويلغي أي مؤقت معلّق فيتنهي التحديث عند «queued».
    */
-  private async launchPostUpdate(repoRoot: string, startedAt: string) {
+  private async launchPostUpdate(
+    repoRoot: string,
+    jobId: string,
+    startedAt: string,
+  ) {
     const script = join(repoRoot, 'scripts', 'apply-system-update.sh');
     if (!existsSync(script)) {
       this.logger.warn(`سكربت ما بعد التحديث غير موجود: ${script}`);
       await this.failJob(
         repoRoot,
+        jobId,
         startedAt,
         `سكربت ما بعد التحديث غير موجود: ${script}`,
       );
       return;
     }
 
-    const logPath = this.logFilePath(repoRoot);
+    const logPath = this.jobs.logFilePath(repoRoot);
     await mkdir(dirname(logPath), { recursive: true });
     const stamp = new Date().toISOString();
     try {
@@ -366,172 +347,87 @@ export class UpdatesService implements OnModuleInit {
 
     this.logger.warn(`إطلاق ما بعد التحديث فوراً: ${script}`);
     try {
-      // detached + stdio على ملف السجل مباشرة مع PID حقيقي يمكن تتبعه
       const logFd = openSync(logPath, 'a');
       const child = spawn('bash', [script], {
         cwd: repoRoot,
         detached: true,
         stdio: ['ignore', logFd, logFd],
-        env: process.env,
+        env: {
+          ...process.env,
+          UPDATE_JOB_ID: jobId,
+          UPDATE_STARTED_AT: startedAt,
+        },
       });
       child.on('error', (err) => {
         this.logger.error(`فشل تشغيل سكربت التحديث: ${err.message}`);
         void this.failJob(
           repoRoot,
+          jobId,
           startedAt,
           `فشل تشغيل سكربت التحديث: ${err.message}`,
         );
       });
       child.unref();
-
-      await this.writeJobStatus(repoRoot, {
-        phase: 'install',
-        ok: true,
-        message: 'تم إطلاق سكربت التحديث — جارٍ تثبيت الاعتماديات…',
-        startedAt,
-        updatedAt: new Date().toISOString(),
-        finishedAt: null,
-        error: null,
-        pid: child.pid ?? null,
-      });
+      // السكربت يملك المراحل اللاحقة — لا نكتب install هنا حتى لا نرجع المرحلة للخلف
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.logger.error(`فشل إطلاق سكربت التحديث: ${msg}`);
-      await this.failJob(repoRoot, startedAt, `فشل إطلاق سكربت التحديث: ${msg}`);
+      await this.failJob(repoRoot, jobId, startedAt, `فشل إطلاق سكربت التحديث: ${msg}`);
     }
-  }
-
-  private statusFilePath(repoRoot: string) {
-    return join(repoRoot, 'var', 'logs', 'system-update-status.json');
-  }
-
-  private logFilePath(repoRoot: string) {
-    return join(repoRoot, 'var', 'logs', 'system-update.log');
   }
 
   private async clearJob(repoRoot: string) {
     const now = new Date().toISOString();
-    await this.writeJobStatus(repoRoot, {
-      phase: 'idle',
-      ok: true,
-      message: 'لا توجد مهمة تحديث جارية',
-      startedAt: null,
-      updatedAt: now,
-      finishedAt: null,
-      error: null,
-      pid: null,
-    });
+    await this.jobs.write(
+      repoRoot,
+      {
+        jobId: null,
+        phase: 'idle',
+        ok: true,
+        message: 'لا توجد مهمة تحديث جارية',
+        startedAt: null,
+        updatedAt: now,
+        finishedAt: null,
+        error: null,
+        pid: null,
+      },
+      { force: true },
+    );
   }
 
   private async failJob(
     repoRoot: string,
+    jobId: string | null,
     startedAt: string | null,
     error: string,
   ) {
     const now = new Date().toISOString();
-    await this.writeJobStatus(repoRoot, {
-      phase: 'failed',
-      ok: false,
-      message: error,
-      startedAt,
-      updatedAt: now,
-      finishedAt: now,
-      error,
-      pid: null,
-    });
-  }
-
-  private async writeJobStatus(
-    repoRoot: string,
-    data: {
-      phase: UpdateJobPhase;
-      ok: boolean;
-      message: string;
-      startedAt: string | null;
-      updatedAt: string | null;
-      finishedAt: string | null;
-      error: string | null;
-      pid?: number | null;
-    },
-  ) {
-    const path = this.statusFilePath(repoRoot);
-    await mkdir(dirname(path), { recursive: true });
-    const payload = {
-      ...data,
-      pid: data.pid ?? null,
-      logPath: 'var/logs/system-update.log',
-    };
-    await writeFile(path, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+    await this.jobs.write(
+      repoRoot,
+      {
+        jobId,
+        phase: 'failed',
+        ok: false,
+        message: error,
+        startedAt,
+        updatedAt: now,
+        finishedAt: now,
+        error,
+        pid: null,
+      },
+      { force: true },
+    );
   }
 
   private async readJobStatus(
     repoRoot: string,
     options?: { reconcile?: boolean },
   ): Promise<UpdateJobStatus> {
-    const statusPath = this.statusFilePath(repoRoot);
-    const logPath = this.logFilePath(repoRoot);
-    let logTail = '';
-    if (existsSync(logPath)) {
-      try {
-        const raw = await readFile(logPath, 'utf8');
-        logTail = raw.length > LOG_TAIL_BYTES ? raw.slice(-LOG_TAIL_BYTES) : raw;
-      } catch {
-        logTail = '';
-      }
+    const job = await this.jobs.read(repoRoot);
+    if (options?.reconcile !== false && job.running) {
+      return this.reconcileActiveJob(repoRoot, job);
     }
-
-    const idle = (): UpdateJobStatus => ({
-      phase: 'idle',
-      ok: true,
-      message: 'لا توجد مهمة تحديث جارية',
-      startedAt: null,
-      updatedAt: null,
-      finishedAt: null,
-      error: null,
-      pid: null,
-      logPath: 'var/logs/system-update.log',
-      logTail,
-      running: false,
-    });
-
-    if (!existsSync(statusPath)) {
-      return idle();
-    }
-
-    try {
-      const raw = await readFile(statusPath, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<UpdateJobStatus> & {
-        pid?: number | null;
-      };
-      const phase = (parsed.phase ?? 'idle') as UpdateJobPhase;
-      const pid =
-        typeof parsed.pid === 'number' && Number.isFinite(parsed.pid)
-          ? parsed.pid
-          : null;
-      const job: UpdateJobStatus = {
-        phase,
-        ok: parsed.ok !== false,
-        message: parsed.message ?? '',
-        startedAt: parsed.startedAt ?? null,
-        updatedAt: parsed.updatedAt ?? null,
-        finishedAt: parsed.finishedAt ?? null,
-        error: parsed.error ?? null,
-        pid,
-        logPath: parsed.logPath ?? 'var/logs/system-update.log',
-        logTail,
-        running: ACTIVE_JOB_PHASES.has(phase),
-      };
-
-      if (options?.reconcile !== false && job.running) {
-        return this.reconcileActiveJob(repoRoot, job);
-      }
-      return job;
-    } catch (err) {
-      this.logger.warn(
-        `تعذر قراءة حالة مهمة التحديث: ${err instanceof Error ? err.message : err}`,
-      );
-      return idle();
-    }
+    return job;
   }
 
   private async reconcileActiveJob(
@@ -548,13 +444,12 @@ export class UpdatesService implements OnModuleInit {
     const scriptAlive = this.isUpdateScriptRunning();
     const processAlive = pidAlive || scriptAlive;
 
-    // مرحلة pulling/queued داخل Nest — إن لم تعد العملية مشغولة وطال الوقت
     if (job.phase === 'pulling' || job.phase === 'queued') {
       const nestStillBusy = this.busy && job.phase === 'pulling';
       if (!nestStillBusy && !scriptAlive && ageFromUpdate > PULLING_STALE_MS) {
         const msg =
           'توقّف التحديث أثناء التنزيل/الإطلاق — أُعيد ضبط الحالة تلقائياً';
-        await this.failJob(repoRoot, job.startedAt, msg);
+        await this.failJob(repoRoot, job.jobId, job.startedAt, msg);
         return {
           ...(await this.readJobStatus(repoRoot, { reconcile: false })),
           recovered: true,
@@ -563,11 +458,31 @@ export class UpdatesService implements OnModuleInit {
       return job;
     }
 
+    // عودة الـ API بعد إعادة التشغيل = نجاح، وليست مهمة ميتة
+    if (job.phase === 'restart' && !scriptAlive) {
+      const nowIso = new Date().toISOString();
+      const promoted = await this.jobs.write(repoRoot, {
+        jobId: job.jobId,
+        phase: 'done',
+        ok: true,
+        message: 'اكتمل التحديث — عادت الخدمات بعد إعادة التشغيل',
+        startedAt: job.startedAt,
+        updatedAt: nowIso,
+        finishedAt: nowIso,
+        error: null,
+        pid: null,
+      });
+      this.logger.log(
+        `رُقّيت مهمة ${job.jobId ?? '—'} من restart إلى done بعد الإقلاع`,
+      );
+      return promoted;
+    }
+
     if (!processAlive && ageFromUpdate > STALE_WITHOUT_PROCESS_MS) {
       const msg =
         'توقّفت عملية التحديث بشكل غير متوقع (لا توجد عملية نشطة بعد إعادة التشغيل أو الانهيار). أُغلقت المهمة تلقائياً.';
       this.logger.warn(msg);
-      await this.failJob(repoRoot, job.startedAt, msg);
+      await this.failJob(repoRoot, job.jobId, job.startedAt, msg);
       return {
         ...(await this.readJobStatus(repoRoot, { reconcile: false })),
         recovered: true,
@@ -585,7 +500,7 @@ export class UpdatesService implements OnModuleInit {
           /* ignore */
         }
       }
-      await this.failJob(repoRoot, job.startedAt, msg);
+      await this.failJob(repoRoot, job.jobId, job.startedAt, msg);
       return {
         ...(await this.readJobStatus(repoRoot, { reconcile: false })),
         recovered: true,

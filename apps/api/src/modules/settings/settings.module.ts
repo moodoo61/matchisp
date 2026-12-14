@@ -16,6 +16,7 @@ import { GeneralLogoUploadService } from './general/service/general-logo-upload.
 import { GeneralPowerService } from './general/service/general-power.service';
 import { GeneralSettingsService } from './general/service/general-settings.service';
 import { UpdatesController } from './updates/controller/updates.controller';
+import { UpdateJobStore } from './updates/service/update-job-store';
 import { UpdatesService } from './updates/service/updates.service';
 
 @Module({
@@ -39,6 +40,7 @@ import { UpdatesService } from './updates/service/updates.service';
     DatabasesBackupService,
     DatabasesRestoreService,
     DatabasesInventoryService,
+    UpdateJobStore,
     UpdatesService,
   ],
   exports: [GeneralSettingsService],

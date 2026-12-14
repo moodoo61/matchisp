@@ -9,11 +9,77 @@ LOG_DIR="$ROOT/var/logs"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/system-update.log"
 STATUS_FILE="$LOG_DIR/system-update-status.json"
-STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 UPDATE_PID="$$"
+JOB_ID="${UPDATE_JOB_ID:-}"
+STARTED_AT="${UPDATE_STARTED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+SEQ=0
 
 # إعادة توجيه كل المخرجات للسجل بعد تعريف دوال الحالة
 exec >>"$LOG_FILE" 2>&1
+
+phase_rank() {
+  case "$1" in
+    idle) echo 0 ;;
+    pulling) echo 1 ;;
+    queued) echo 2 ;;
+    install) echo 3 ;;
+    build) echo 4 ;;
+    env) echo 5 ;;
+    databases) echo 6 ;;
+    generate) echo 7 ;;
+    migrate) echo 8 ;;
+    restart) echo 9 ;;
+    done) echo 10 ;;
+    failed) echo 11 ;;
+    *) echo 0 ;;
+  esac
+}
+
+read_status_field() {
+  local key="$1"
+  if [[ ! -f "$STATUS_FILE" ]]; then
+    echo ""
+    return 0
+  fi
+  python3 - "$STATUS_FILE" "$key" <<'PY' 2>/dev/null || true
+import json, sys
+path, key = sys.argv[1], sys.argv[2]
+try:
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    val = data.get(key)
+    if val is None:
+        print("")
+    else:
+        print(val)
+except Exception:
+    print("")
+PY
+}
+
+hydrate_from_status() {
+  local existing_id existing_seq existing_started
+  existing_id="$(read_status_field jobId)"
+  existing_seq="$(read_status_field seq)"
+  existing_started="$(read_status_field startedAt)"
+  if [[ -z "$JOB_ID" && -n "$existing_id" ]]; then
+    JOB_ID="$existing_id"
+  fi
+  if [[ -z "$JOB_ID" ]]; then
+    JOB_ID="script-$(date -u +%Y%m%dT%H%M%SZ)-$UPDATE_PID"
+  fi
+  if [[ "$existing_seq" =~ ^[0-9]+$ ]]; then
+    SEQ="$existing_seq"
+  fi
+  if [[ -z "${UPDATE_STARTED_AT:-}" && -n "$existing_started" ]]; then
+    STARTED_AT="$existing_started"
+  fi
+}
+
+json_escape() {
+  printf '%s' "$1" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))' 2>/dev/null \
+    || printf '"%s"' "${1//\"/\\\"}"
+}
 
 write_status() {
   local phase="$1"
@@ -21,23 +87,41 @@ write_status() {
   local message="$3"
   local error="${4:-}"
   local finished="${5:-}"
-  local updated
-  updated="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  local finished_json="null"
-  if [[ -n "$finished" ]]; then
-    finished_json="\"$finished\""
-  fi
-  local error_json="null"
-  if [[ -n "$error" ]]; then
-    error_json=$(printf '%s' "$error" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))' 2>/dev/null \
-      || printf '"%s"' "${error//\"/\\\"}")
-  fi
-  local message_json
-  message_json=$(printf '%s' "$message" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))' 2>/dev/null \
-    || printf '"%s"' "${message//\"/\\\"}")
+  local force="${WRITE_FORCE:-0}"
 
-  cat >"$STATUS_FILE" <<EOF
+  local current_phase current_rank next_rank
+  current_phase="$(read_status_field phase)"
+  current_rank="$(phase_rank "${current_phase:-idle}")"
+  next_rank="$(phase_rank "$phase")"
+
+  if [[ "$force" != "1" && "$current_phase" == "done" && "$phase" != "done" ]]; then
+    echo "تجاهل كتابة $phase فوق done"
+    return 0
+  fi
+  if [[ "$force" != "1" && "$next_rank" -lt "$current_rank" && "$phase" != "failed" ]]; then
+    echo "تجاهل تراجع المرحلة ${current_phase} ← ${phase}"
+    return 0
+  fi
+
+  SEQ=$((SEQ + 1))
+  local updated finished_json error_json message_json job_json tmp
+  updated="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  finished_json="null"
+  if [[ -n "$finished" ]]; then
+    finished_json=$(json_escape "$finished")
+  fi
+  error_json="null"
+  if [[ -n "$error" ]]; then
+    error_json=$(json_escape "$error")
+  fi
+  message_json=$(json_escape "$message")
+  job_json=$(json_escape "$JOB_ID")
+
+  tmp="$(mktemp "${STATUS_FILE}.XXXXXX")"
+  cat >"$tmp" <<EOF
 {
+  "jobId": $job_json,
+  "seq": $SEQ,
   "phase": "$phase",
   "ok": $ok,
   "message": $message_json,
@@ -49,6 +133,7 @@ write_status() {
   "logPath": "var/logs/system-update.log"
 }
 EOF
+  mv -f "$tmp" "$STATUS_FILE"
 }
 
 fail_update() {
@@ -61,11 +146,12 @@ fail_update() {
 
 on_unexpected_exit() {
   local code=$?
-  # لا نكتب failed إذا خرجنا بنجاح أو بعد fail_update
   if [[ "$code" -eq 0 ]]; then
     return 0
   fi
-  if [[ -f "$STATUS_FILE" ]] && grep -qE '"phase": "(done|failed)"' "$STATUS_FILE" 2>/dev/null; then
+  local current_phase
+  current_phase="$(read_status_field phase)"
+  if [[ "$current_phase" == "done" || "$current_phase" == "failed" ]]; then
     return 0
   fi
   fail_update "توقّف التحديث بشكل غير متوقع (رمز الخروج $code، سطر ${BASH_LINENO[0]:-?})"
@@ -103,11 +189,13 @@ append_missing_env_keys() {
   fi
 }
 
+hydrate_from_status
+
 trap 'fail_update "توقّف غير متوقع أثناء تطبيق التحديث (سطر ${LINENO})"' ERR
 trap on_unexpected_exit EXIT
 trap 'fail_update "أُلغي التحديث (إشارة إيقاف)"' INT TERM
 
-echo "==== $(date -Is) بدء تطبيق ما بعد التحديث (pid=$UPDATE_PID) ===="
+echo "==== $(date -Is) بدء تطبيق ما بعد التحديث (pid=$UPDATE_PID jobId=$JOB_ID) ===="
 write_status "install" true "جارٍ تثبيت الاعتماديات…"
 
 if [[ -f "$ROOT/.env" ]]; then
@@ -152,7 +240,6 @@ echo "prisma migrate..."
 pnpm --filter @isp/api prisma:migrate || fail_update "فشل prisma migrate — لم تُعد تشغيل الخدمات"
 
 # مهم: نسجّل النجاح قبل إعادة التشغيل لأن restart يقتل العملية
-# وقد تبقى الحالة عالقة على «restart» إلى الأبد.
 write_status "restart" true "اكتملت خطوات التثبيت — جارٍ إعادة تشغيل الخدمات…"
 
 RESTART_MODE=""
@@ -174,8 +261,7 @@ if [[ "$RESTART_MODE" == "systemd" ]]; then
     echo "==== $(date -Is) انتهى (systemd) ===="
     exit 0
   fi
-  # إن فشل restart بعد كتابة done: نحدّث الحالة إن أمكن
-  write_status "failed" false "فشل إعادة تشغيل tsetisp.service" "فشل إعادة تشغيل tsetisp.service" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  WRITE_FORCE=1 write_status "failed" false "فشل إعادة تشغيل tsetisp.service" "فشل إعادة تشغيل tsetisp.service" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   exit 1
 fi
 
@@ -191,7 +277,7 @@ if [[ "$RESTART_MODE" == "devsh" ]]; then
     echo "==== $(date -Is) انتهى (dev.sh) ===="
     exit 0
   fi
-  write_status "failed" false "فشل ./dev.sh restart (رمز $rc)" "فشل ./dev.sh restart (رمز $rc)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  WRITE_FORCE=1 write_status "failed" false "فشل ./dev.sh restart (رمز $rc)" "فشل ./dev.sh restart (رمز $rc)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   exit 1
 fi
 
