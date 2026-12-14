@@ -14,6 +14,28 @@ JOB_ID="${UPDATE_JOB_ID:-}"
 STARTED_AT="${UPDATE_STARTED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 SEQ=0
 
+# إعادة تشغيل tsetisp تقتل كل عمليات مجموعته (KillMode=control-group).
+# ننقل السكربت إلى وحدة systemd مستقلة قبل أي تثبيت حتى لا تصل إشارة الإيقاف.
+if [[ "${UPDATE_OUTSIDE_CAGE:-}" != "1" ]] && command -v systemd-run >/dev/null 2>&1; then
+  if grep -q 'tsetisp' /proc/self/cgroup 2>/dev/null; then
+    unit="match-update-${JOB_ID:-$$}"
+    unit="${unit//[^a-zA-Z0-9-]/}"
+    echo "==== $(date -Is) نقل التحديث خارج مجموعة tsetisp (unit=$unit) ====" >>"$LOG_FILE"
+    if systemd-run --collect --no-block \
+      --unit="$unit" \
+      --working-directory="$ROOT" \
+      --setenv=UPDATE_OUTSIDE_CAGE=1 \
+      --setenv=UPDATE_JOB_ID="$JOB_ID" \
+      --setenv=UPDATE_STARTED_AT="$STARTED_AT" \
+      --setenv=PATH="${PATH:-/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin}" \
+      --setenv=HOME="${HOME:-/root}" \
+      bash "$ROOT/scripts/apply-system-update.sh"; then
+      exit 0
+    fi
+    echo "==== $(date -Is) تعذر النقل خارج tsetisp — المتابعة داخل الخدمة ====" >>"$LOG_FILE"
+  fi
+fi
+
 # إعادة توجيه كل المخرجات للسجل بعد تعريف دوال الحالة
 exec >>"$LOG_FILE" 2>&1
 
@@ -68,7 +90,9 @@ hydrate_from_status() {
   if [[ -z "$JOB_ID" ]]; then
     JOB_ID="script-$(date -u +%Y%m%dT%H%M%SZ)-$UPDATE_PID"
   fi
-  if [[ "$existing_seq" =~ ^[0-9]+$ ]]; then
+  if [[ -n "$JOB_ID" && -n "$existing_id" && "$JOB_ID" != "$existing_id" ]]; then
+    SEQ=0
+  elif [[ "$existing_seq" =~ ^[0-9]+$ ]]; then
     SEQ="$existing_seq"
   fi
   if [[ -z "${UPDATE_STARTED_AT:-}" && -n "$existing_started" ]]; then
@@ -89,16 +113,22 @@ write_status() {
   local finished="${5:-}"
   local force="${WRITE_FORCE:-0}"
 
-  local current_phase current_rank next_rank
+  local current_phase current_rank next_rank current_job same_job
   current_phase="$(read_status_field phase)"
+  current_job="$(read_status_field jobId)"
   current_rank="$(phase_rank "${current_phase:-idle}")"
   next_rank="$(phase_rank "$phase")"
+  same_job=0
+  if [[ -n "$current_job" && "$current_job" == "$JOB_ID" ]]; then
+    same_job=1
+  fi
 
-  if [[ "$force" != "1" && "$current_phase" == "done" && "$phase" != "done" ]]; then
+  # المنع يخص المهمة نفسها فقط — مهمة جديدة تستبدل حالة done السابقة
+  if [[ "$force" != "1" && "$same_job" == "1" && "$current_phase" == "done" && "$phase" != "done" ]]; then
     echo "تجاهل كتابة $phase فوق done"
     return 0
   fi
-  if [[ "$force" != "1" && "$next_rank" -lt "$current_rank" && "$phase" != "failed" ]]; then
+  if [[ "$force" != "1" && "$same_job" == "1" && "$next_rank" -lt "$current_rank" && "$phase" != "failed" ]]; then
     echo "تجاهل تراجع المرحلة ${current_phase} ← ${phase}"
     return 0
   fi
@@ -191,11 +221,38 @@ append_missing_env_keys() {
 
 hydrate_from_status
 
+LOCK_FILE="$LOG_DIR/system-update.lock"
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+  echo "==== $(date -Is) تحديث آخر قيد التشغيل — تم تجاهل هذا الإطلاق ===="
+  exit 0
+fi
+
+on_stop_signal() {
+  local current
+  current="$(read_status_field phase)"
+  if [[ "$current" == "done" ]]; then
+    echo "إشارة إيقاف بعد اكتمال التحديث — لا يُسجَّل فشل"
+    trap - ERR EXIT INT TERM
+    exit 0
+  fi
+  fail_update "أُلغي التحديث (إشارة إيقاف)"
+}
+
 trap 'fail_update "توقّف غير متوقع أثناء تطبيق التحديث (سطر ${LINENO})"' ERR
 trap on_unexpected_exit EXIT
-trap 'fail_update "أُلغي التحديث (إشارة إيقاف)"' INT TERM
+trap on_stop_signal INT TERM
 
 echo "==== $(date -Is) بدء تطبيق ما بعد التحديث (pid=$UPDATE_PID jobId=$JOB_ID) ===="
+
+# إيقاف الخدمة قبل pnpm حتى لا يعيد systemd تشغيلها ويقتل السكربت بإشارة TERM
+if [[ "${UPDATE_OUTSIDE_CAGE:-}" == "1" ]] && command -v systemctl >/dev/null 2>&1; then
+  if systemctl is-active --quiet tsetisp.service 2>/dev/null; then
+    echo "إيقاف tsetisp مؤقتاً أثناء التثبيت..."
+    systemctl stop tsetisp.service || echo "تحذير: تعذر إيقاف tsetisp"
+  fi
+fi
+
 write_status "install" true "جارٍ تثبيت الاعتماديات…"
 
 if [[ -f "$ROOT/.env" ]]; then

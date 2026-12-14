@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { PERMISSIONS } from '@isp/shared';
+import { useSystemBrand } from '@/features/settings/general/components/SystemBrandProvider';
 import { clearTokens, getTokens, api } from '@/lib/api';
 import { clearAuthUser } from '@/lib/authSession';
 import { usePermissions } from '@/lib/usePermissions';
@@ -17,6 +18,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { can, canAny } = usePermissions();
+  const { systemName, logoSrc } = useSystemBrand();
   const [navOpen, setNavOpen] = useState(false);
 
   useEffect(() => {
@@ -450,7 +452,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           >
             {navOpen ? <IconClose /> : <IconMenu />}
           </button>
-          <div className="shell-topbar-brand">ISP Admin</div>
+          <div className="shell-topbar-brand">
+            {logoSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoSrc} alt="" className="shell-brand-logo" />
+            ) : null}
+            <span>{systemName}</span>
+          </div>
         </header>
 
         <div
@@ -461,7 +469,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         <aside className={`sidebar${navOpen ? ' is-open' : ''}`}>
           <div className="brand">
-            ISP Admin
+            <div className="brand-main">
+              {logoSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoSrc} alt="" className="shell-brand-logo" />
+              ) : null}
+              <span className="brand-title">{systemName}</span>
+            </div>
             <span>نظام إدارة مكتب خدمات إنترنت</span>
           </div>
           <SidebarNav

@@ -351,16 +351,13 @@ export class UpdatesService implements OnModuleInit {
     this.logger.warn(`إطلاق ما بعد التحديث فوراً: ${script}`);
     try {
       const logFd = openSync(logPath, 'a');
-      const child = spawn('bash', [script], {
-        cwd: repoRoot,
-        detached: true,
-        stdio: ['ignore', logFd, logFd],
-        env: {
-          ...process.env,
-          UPDATE_JOB_ID: jobId,
-          UPDATE_STARTED_AT: startedAt,
-        },
-      });
+      const child = this.spawnUpdateScript(
+        repoRoot,
+        script,
+        jobId,
+        startedAt,
+        logFd,
+      );
       child.on('error', (err) => {
         this.logger.error(`فشل تشغيل سكربت التحديث: ${err.message}`);
         void this.failJob(
@@ -377,6 +374,47 @@ export class UpdatesService implements OnModuleInit {
       this.logger.error(`فشل إطلاق سكربت التحديث: ${msg}`);
       await this.failJob(repoRoot, jobId, startedAt, `فشل إطلاق سكربت التحديث: ${msg}`);
     }
+  }
+
+  /** وحدة systemd مستقلة حتى لا يقتل restart tsetisp سكربت التحديث */
+  private spawnUpdateScript(
+    repoRoot: string,
+    script: string,
+    jobId: string,
+    startedAt: string,
+    logFd: number,
+  ) {
+    const unit = `match-update-${jobId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24)}`;
+    if (existsSync('/run/systemd/system')) {
+      return spawn(
+        'systemd-run',
+        [
+          '--collect',
+          '--no-block',
+          `--unit=${unit}`,
+          `--working-directory=${repoRoot}`,
+          '--setenv=UPDATE_OUTSIDE_CAGE=1',
+          `--setenv=UPDATE_JOB_ID=${jobId}`,
+          `--setenv=UPDATE_STARTED_AT=${startedAt}`,
+          `--setenv=PATH=${process.env.PATH ?? '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'}`,
+          `--setenv=HOME=${process.env.HOME ?? '/root'}`,
+          'bash',
+          script,
+        ],
+        { cwd: repoRoot, detached: true, stdio: 'ignore' },
+      );
+    }
+
+    return spawn('bash', [script], {
+      cwd: repoRoot,
+      detached: true,
+      stdio: ['ignore', logFd, logFd],
+      env: {
+        ...process.env,
+        UPDATE_JOB_ID: jobId,
+        UPDATE_STARTED_AT: startedAt,
+      },
+    });
   }
 
   private async clearJob(repoRoot: string) {

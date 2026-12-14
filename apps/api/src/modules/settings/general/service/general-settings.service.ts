@@ -32,6 +32,9 @@ export class GeneralSettingsService {
     const font = findUiFont(uiFontId)!;
     // روابط نسبية عبر proxy الواجهة — تجنّب CORS مع منفذ الـ API المباشر
     return {
+      systemName: row.systemName,
+      logoUrl: row.logoUrl,
+      logoAbsoluteUrl: toAbsolutePublicUrl(row.logoUrl) || null,
       uiFontId,
       family: font.family,
       localReady: this.fonts.isLocalReady(uiFontId),

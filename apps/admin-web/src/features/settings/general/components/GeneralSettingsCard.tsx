@@ -9,6 +9,7 @@ import {
   uploadGeneralLogo,
 } from '@/features/settings/general/api';
 import { GeneralFontSelect } from '@/features/settings/general/components/GeneralFontSelect';
+import { useSystemBrand } from '@/features/settings/general/components/SystemBrandProvider';
 import { applyUiFont } from '@/features/settings/general/lib/apply-ui-font';
 import type { GeneralSettings } from '@/features/settings/general/types';
 import { usePermissions } from '@/lib/usePermissions';
@@ -24,6 +25,7 @@ export function GeneralSettingsCard() {
   const canRead = can(PERMISSIONS.SETTINGS_GENERAL_READ);
   const canManage = can(PERMISSIONS.SETTINGS_GENERAL_MANAGE);
   const toast = useToast();
+  const { refresh: refreshBrand } = useSystemBrand();
 
   const [data, setData] = useState<GeneralSettings | null>(null);
   const [systemName, setSystemName] = useState('');
@@ -84,6 +86,7 @@ export function GeneralSettingsCard() {
         family: saved.uiFontFamily,
         faces: saved.uiFontFaces,
       });
+      await refreshBrand();
       await reload();
     } catch {
       // أُبلِغ عبر toast
@@ -142,6 +145,7 @@ export function GeneralSettingsCard() {
                         ? { ...prev, logoUrl: url, logoAbsoluteUrl: url }
                         : prev,
                     );
+                    void refreshBrand();
                   }}
                   onUpload={uploadGeneralLogo}
                 />

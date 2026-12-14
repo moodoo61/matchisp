@@ -12,6 +12,9 @@ export type GeneralUiFontOption = {
 };
 
 export type GeneralUiTheme = {
+  systemName: string;
+  logoUrl: string;
+  logoAbsoluteUrl: string | null;
   uiFontId: string;
   family: string;
   localReady: boolean;

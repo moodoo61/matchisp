@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSystemBrand } from '@/features/settings/general/components/SystemBrandProvider';
 import {
   clearTokens,
   getRememberMe,
@@ -14,6 +15,7 @@ import type { LoginResponse } from '@isp/shared';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { systemName, logoSrc } = useSystemBrand();
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -95,11 +97,21 @@ export default function LoginPage() {
     }
   }
 
+  const brandHeading = (
+    <div className="login-brand-heading">
+      {logoSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logoSrc} alt="" className="login-brand-logo" />
+      ) : null}
+      <h1>{systemName}</h1>
+    </div>
+  );
+
   if (bootstrapping) {
     return (
       <div className="login-wrap">
         <div className="login-card">
-          <h1>ISP Admin</h1>
+          {brandHeading}
           <p>جاري التحقق من الجلسة…</p>
         </div>
       </div>
@@ -109,7 +121,7 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <div className="login-card">
-        <h1>ISP Admin</h1>
+        {brandHeading}
         <p>تسجيل الدخول إلى لوحة الإدارة</p>
         {error ? <div className="error">{error}</div> : null}
         <form
