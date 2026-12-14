@@ -8,12 +8,16 @@ import {
   uploadGeneralBrandLogo,
   uploadGeneralLogo,
 } from '@/features/settings/general/api';
-import { CompactLogoUpload } from '@/features/settings/general/components/CompactLogoUpload';
 import { GeneralFontSelect } from '@/features/settings/general/components/GeneralFontSelect';
 import { applyUiFont } from '@/features/settings/general/lib/apply-ui-font';
 import type { GeneralSettings } from '@/features/settings/general/types';
 import { usePermissions } from '@/lib/usePermissions';
-import { TaskCard, notifyMutation, useToast } from '@/shared/ui';
+import {
+  CompactLogoUpload,
+  TaskCard,
+  notifyMutation,
+  useToast,
+} from '@/shared/ui';
 
 export function GeneralSettingsCard() {
   const { can } = usePermissions();
@@ -89,11 +93,29 @@ export function GeneralSettingsCard() {
   if (!canRead) return null;
 
   return (
-    <TaskCard title="بيانات">
+    <TaskCard
+      title="البيانات العامة"
+      footer={
+        canManage && data ? (
+          <button
+            className="btn"
+            type="submit"
+            form="general-settings-form"
+            disabled={busy}
+          >
+            حفظ
+          </button>
+        ) : undefined
+      }
+    >
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? <p className="muted">جاري التحميل…</p> : null}
       {data ? (
-        <form className="form general-settings-form" onSubmit={onSubmit}>
+        <form
+          id="general-settings-form"
+          className="form form-full general-settings-form"
+          onSubmit={onSubmit}
+        >
           <div className="general-settings-row">
             <label>
               اسم النظام
@@ -116,18 +138,22 @@ export function GeneralSettingsCard() {
                   onUploaded={(url) => {
                     setLogoUrl(url);
                     setData((prev) =>
-                      prev ? { ...prev, logoUrl: url, logoAbsoluteUrl: url } : prev,
+                      prev
+                        ? { ...prev, logoUrl: url, logoAbsoluteUrl: url }
+                        : prev,
                     );
                   }}
                   onUpload={uploadGeneralLogo}
                 />
               ) : logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={data.logoAbsoluteUrl || logoUrl}
-                  alt="شعار النظام"
-                  className="general-logo-thumb"
-                />
+                <span className="general-logo-box">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={data.logoAbsoluteUrl || logoUrl}
+                    alt="شعار النظام"
+                    className="general-logo-thumb"
+                  />
+                </span>
               ) : (
                 <p className="muted">لا يوجد شعار</p>
               )}
@@ -166,12 +192,14 @@ export function GeneralSettingsCard() {
                   onUpload={uploadGeneralBrandLogo}
                 />
               ) : brandLogoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={data.brandLogoAbsoluteUrl || brandLogoUrl}
-                  alt="شعار العلامة"
-                  className="general-logo-thumb"
-                />
+                <span className="general-logo-box">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={data.brandLogoAbsoluteUrl || brandLogoUrl}
+                    alt="شعار العلامة"
+                    className="general-logo-thumb"
+                  />
+                </span>
               ) : (
                 <p className="muted">لا يوجد شعار</p>
               )}
@@ -200,14 +228,6 @@ export function GeneralSettingsCard() {
               </p>
             )}
           </label>
-
-          {canManage ? (
-            <div className="general-settings-actions">
-              <button className="btn" type="submit" disabled={busy}>
-                حفظ
-              </button>
-            </div>
-          ) : null}
         </form>
       ) : null}
     </TaskCard>

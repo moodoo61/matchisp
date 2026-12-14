@@ -128,8 +128,8 @@ export function ViewingChannelsCard() {
       render: (row) => (
         <span className={`badge ${onlineBadgeClass(row.online, row.active)}`}>
           {onlineLabel(row.online, row.active)}
-          {!row.isActive ? ' · غير مفعّلة' : ''}
-          {!row.visible ? ' · مخفية' : ''}
+          {!row.isActive ? ' · متوقفة' : ''}
+          {!row.visible ? ' · مخفي' : ''}
         </span>
       ),
     },
@@ -161,7 +161,7 @@ export function ViewingChannelsCard() {
       {error ? <p className="error">{error}</p> : null}
       {!data && !error ? <p className="muted">جاري التحميل…</p> : null}
       {data ? (
-        <div className="viewing-channels">
+        <div className="viewing-channels viewing-channels-compact">
           <DataTable
             columns={columns}
             rows={channels}

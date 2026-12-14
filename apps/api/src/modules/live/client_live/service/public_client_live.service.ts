@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { toAbsolutePublicUrl } from '../../../../common/public-asset-url';
 import { PrismaLiveService } from '../../../../database/database.module';
 import { MistPlaybackService } from '../../service/mist/mist-playback.service';
 import { MistServerService } from '../../service/mist/mist_server.service';
@@ -195,7 +196,7 @@ export class PublicClientLiveService {
               name: channel.name,
               label: channel.label,
               type: channel.type,
-              imageUrl: channel.imageUrl,
+              imageUrl: toAbsolutePublicUrl(channel.imageUrl) || null,
               sortOrder: channel.sortOrder,
               section: {
                 id: section.id,

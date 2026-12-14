@@ -1,17 +1,42 @@
 'use client';
 
-import { useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { PERMISSIONS } from '@isp/shared';
 import { clearTokens, getTokens, api } from '@/lib/api';
 import { clearAuthUser } from '@/lib/authSession';
 import { usePermissions } from '@/lib/usePermissions';
-import { SidebarUserNotifications } from '@/features/maintenance/notifications/components/SidebarUserNotifications';
-import { SidebarNav, ToastProvider, type NavItem } from '@/shared/ui';
+import {
+  IconClose,
+  IconMenu,
+  SidebarNav,
+  ToastProvider,
+  type NavItem,
+} from '@/shared/ui';
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { can, canAny } = usePermissions();
+  const [navOpen, setNavOpen] = useState(false);
+
+  useEffect(() => {
+    setNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('shell-nav-open', navOpen);
+    return () => document.documentElement.classList.remove('shell-nav-open');
+  }, [navOpen]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navOpen]);
 
   const navItems = useMemo(() => {
     const pageChildren: NavItem['children'] = [];
@@ -103,6 +128,26 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       ])
     ) {
       pageChildren.push({ href: '/pages/more', label: 'ص المزيد' });
+    }
+    if (
+      canAny([
+        PERMISSIONS.PAGE_MANAGEMENT_READ,
+        PERMISSIONS.PAGE_ANDROID_PUSH_READ,
+        PERMISSIONS.PAGE_ANDROID_PUSH_CREATE,
+        PERMISSIONS.PAGE_ANDROID_PUSH_MANAGE,
+      ])
+    ) {
+      pageChildren.push({ href: '/pages/notifications', label: 'الإشعارات' });
+    }
+    if (
+      canAny([
+        PERMISSIONS.PARTNERS_READ,
+        PERMISSIONS.PARTNERS_CREATE,
+        PERMISSIONS.PARTNERS_UPDATE,
+        PERMISSIONS.PARTNERS_DELETE,
+      ])
+    ) {
+      pageChildren.push({ href: '/partners', label: 'الوكلاء' });
     }
 
     const items: NavItem[] = [];
@@ -231,82 +276,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
     if (can(PERMISSIONS.TEAM_READ)) {
       items.push({ href: '/team', label: 'الفريق' });
-    }
-    if (
-      canAny([
-        PERMISSIONS.PARTNERS_READ,
-        PERMISSIONS.PARTNERS_CREATE,
-        PERMISSIONS.PARTNERS_UPDATE,
-        PERMISSIONS.PARTNERS_DELETE,
-      ])
-    ) {
-      items.push({ href: '/partners', label: 'الوكلاء' });
-    }
-    if (
-      canAny([
-        PERMISSIONS.MAINTENANCE_READ,
-        PERMISSIONS.MAINTENANCE_REQUEST_CREATE,
-        PERMISSIONS.MAINTENANCE_TRIAGE,
-        PERMISSIONS.MAINTENANCE_DISPATCH,
-        PERMISSIONS.MAINTENANCE_EXECUTE,
-        PERMISSIONS.MAINTENANCE_PARTS,
-        PERMISSIONS.MAINTENANCE_SUPERVISE,
-      ])
-    ) {
-      const maintenanceChildren: NonNullable<NavItem['children']> = [
-        { href: '/maintenance', label: 'البلاغات' },
-        { href: '/maintenance/work-orders', label: 'أوامر العمل' },
-        { href: '/maintenance/devices', label: 'الأجهزة' },
-        { href: '/maintenance/history', label: 'سجل الصيانة' },
-      ];
-      if (can(PERMISSIONS.MAINTENANCE_EXECUTE)) {
-        maintenanceChildren.push({
-          href: '/maintenance/my-work',
-          label: 'أوامري',
-        });
-      }
-      if (
-        canAny([
-          PERMISSIONS.MAINTENANCE_PARTS,
-          PERMISSIONS.MAINTENANCE_SUPERVISE,
-        ])
-      ) {
-        maintenanceChildren.push({
-          href: '/maintenance/parts',
-          label: 'طلبات القطع',
-        });
-      }
-      if (can(PERMISSIONS.MAINTENANCE_SUPERVISE)) {
-        maintenanceChildren.push({
-          href: '/maintenance/review',
-          label: 'المراجعة',
-        });
-      }
-      items.push({
-        href: '/maintenance',
-        label: 'الصيانة',
-        children: maintenanceChildren,
-      });
-    }
-    if (
-      canAny([
-        PERMISSIONS.INVENTORY_READ,
-        PERMISSIONS.INVENTORY_MANAGE,
-        PERMISSIONS.INVENTORY_RECEIVE,
-        PERMISSIONS.INVENTORY_ISSUE,
-      ])
-    ) {
-      items.push({
-        href: '/inventory',
-        label: 'المخازن',
-        children: [
-          { href: '/inventory', label: 'لوحة المخزن' },
-          { href: '/inventory/items', label: 'الأصناف' },
-          { href: '/inventory/devices', label: 'الأجهزة' },
-          { href: '/inventory/documents', label: 'توريد وصرف' },
-          { href: '/inventory/movements', label: 'سجل الحركات' },
-        ],
-      });
     }
     if (
       canAny([
@@ -472,14 +441,35 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastProvider>
-      <div className="shell">
-        <aside className="sidebar">
+      <div className={`shell${navOpen ? ' nav-open' : ''}`}>
+        <header className="shell-topbar">
+          <button
+            type="button"
+            className="icon-btn tone-default shell-nav-toggle"
+            aria-label={navOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            {navOpen ? <IconClose /> : <IconMenu />}
+          </button>
+          <div className="shell-topbar-brand">ISP Admin</div>
+        </header>
+
+        <div
+          className="shell-nav-backdrop"
+          aria-hidden={!navOpen}
+          onClick={() => setNavOpen(false)}
+        />
+
+        <aside className={`sidebar${navOpen ? ' is-open' : ''}`}>
           <div className="brand">
             ISP Admin
             <span>نظام إدارة مكتب خدمات إنترنت</span>
           </div>
-          <SidebarUserNotifications />
-          <SidebarNav items={navItems} />
+          <SidebarNav
+            items={navItems}
+            onNavigate={() => setNavOpen(false)}
+          />
           <button className="btn secondary" type="button" onClick={logout}>
             تسجيل الخروج
           </button>

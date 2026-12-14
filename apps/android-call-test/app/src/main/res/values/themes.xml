@@ -63,8 +63,9 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:background">@drawable/bg_option_chip</item>
-        <item name="android:button">@drawable/bg_check_circle</item>
-        <item name="buttonCompat">@drawable/bg_check_circle</item>
+        <item name="android:button">@null</item>
+        <item name="buttonCompat">@null</item>
+        <item name="useMaterialThemeColors">false</item>
         <item name="android:fontFamily">@font/tajawal</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:minWidth">0dp</item>

@@ -62,6 +62,24 @@
         android:layout_gravity="center"
         android:indeterminateTint="#0EA5E9" />
 
+    <LinearLayout
+        android:id="@+id/screenRemember"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="gone">
+
+        <include
+            android:id="@+id/rememberCard"
+            layout="@layout/view_remember_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:elevation="8dp" />
+    </LinearLayout>
+
+
     <ScrollView
         android:id="@+id/screenLogin"
         android:layout_width="match_parent"
@@ -223,13 +241,34 @@
                             android:id="@+id/checkRemember"
                             style="@style/Match.OptionChip"
                             android:layout_marginEnd="8dp"
-                            android:checked="true"
-                            android:text="تذكرني" />
+                            android:button="@drawable/ic_opt_remember"
+                            android:buttonTint="@color/opt_check_tint"
+                            android:checked="false"
+                            android:text="تذكرني"
+                            app:buttonCompat="@drawable/ic_opt_remember"
+                            app:buttonIcon="@drawable/ic_opt_remember"
+                            app:buttonIconTint="@color/opt_check_tint" />
 
                         <CheckBox
                             android:id="@+id/checkBlockUpdates"
                             style="@style/Match.OptionChip"
-                            android:text="إيقاف التحديثات" />
+                            android:layout_marginEnd="8dp"
+                            android:button="@drawable/ic_opt_updates"
+                            android:buttonTint="@color/opt_check_tint"
+                            android:text="إيقاف التحديثات"
+                            app:buttonCompat="@drawable/ic_opt_updates"
+                            app:buttonIcon="@drawable/ic_opt_updates"
+                            app:buttonIconTint="@color/opt_check_tint" />
+
+                        <CheckBox
+                            android:id="@+id/checkSecureLink"
+                            style="@style/Match.OptionChip"
+                            android:button="@drawable/ic_opt_shield"
+                            android:buttonTint="@color/opt_check_tint"
+                            android:text="اتصال آمن"
+                            app:buttonCompat="@drawable/ic_opt_shield"
+                            app:buttonIcon="@drawable/ic_opt_shield"
+                            app:buttonIconTint="@color/opt_check_tint" />
                     </LinearLayout>
 
                     <TextView

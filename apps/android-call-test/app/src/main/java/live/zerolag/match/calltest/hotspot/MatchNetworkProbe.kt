@@ -15,11 +15,11 @@ import java.util.concurrent.TimeUnit
 class MatchNetworkProbe {
     private val http: OkHttpClient get() = HotspotHttp.client
 
-    suspend fun probe(context: Context): MatchNetworkState = withContext(Dispatchers.IO) {
+    suspend fun probe(context: Context, bindProcess: Boolean = true): MatchNetworkState = withContext(Dispatchers.IO) {
         val wifi = WifiNetwork.find(context)
             ?: return@withContext MatchNetworkState.NoNetwork
         HotspotHttp.bind(wifi)
-        WifiNetwork.bindProcess(context)
+        if (bindProcess) WifiNetwork.bindProcess(context)
         val prefs = Prefs(context)
         val hosts = GatewayResolver.candidateHosts(context)
         if (hosts.isEmpty()) return@withContext MatchNetworkState.NoNetwork
@@ -36,33 +36,26 @@ class MatchNetworkProbe {
                 ?: if (chosen.baseUrl != gw.baseUrl) {
                     runCatching { getBody("${gw.baseUrl}/api.json") }.getOrNull()
                 } else null
+            val statusHtml = runCatching { getBody("${chosen.baseUrl}/status") }.getOrNull()
             val captive = apiJson?.let { parseCaptive(it) }
-            val htmlFallback = if (captive == null) {
-                runCatching {
-                    HotspotSessionClient.parseStatus(getBody("${chosen.baseUrl}/status"))
-                }.getOrNull()
-            } else null
-            val status = when {
-                captive != null -> captive
-                htmlFallback != null -> CaptiveStatus(
-                    captive = !htmlFallback.loggedIn,
-                    rawOk = true,
-                )
-                else -> null
-            }
-            val onMatch = config?.isMatch == true || status?.rawOk == true
-            if (!onMatch) continue
+            val username = listOf(
+                apiJson?.let { StatusFieldsParser.parseApiJson(it)?.username },
+                statusHtml?.let { HotspotSessionClient.extractUsername(it) },
+            ).firstOrNull { HotspotSessionClient.isRealUser(it) }
+            val loggedIn = captive?.captive == false || username != null
+            val rawOk = config?.isMatch == true || captive?.rawOk == true || statusHtml != null
+            if (!rawOk) continue
 
             prefs.hotspotHost = chosen.gateway
+            config?.l2tpHost?.takeIf { it.isNotBlank() }?.let { prefs.l2tpHost = it }
+            config?.l2tpPort?.let { prefs.l2tpPort = it }
 
-            val username = if (status?.captive == false) {
-                StatusFieldsParser.parseApiJson(apiJson.orEmpty())?.username?.takeIf { it.isNotBlank() }
-                    ?: runCatching {
-                        HotspotSessionClient.extractUsername(getBody("${chosen.baseUrl}/status"))
-                    }.getOrNull()
-            } else null
-
-            val resolved = status ?: CaptiveStatus(captive = true, rawOk = false)
+            val resolved = CaptiveStatus(
+                captive = !loggedIn,
+                rawOk = true,
+                userPortalUrl = captive?.userPortalUrl,
+                secondsRemaining = captive?.secondsRemaining,
+            )
             return@withContext MatchNetworkState.OnMatchNetwork(
                 gateway = chosen,
                 config = config,
@@ -128,6 +121,7 @@ class MatchNetworkProbe {
             return try {
                 val o = JSONObject(json)
                 val host = o.optString("hotspotHost").ifBlank { o.optString("hotspotBase") }
+                val l2tp = o.optString("l2tpHost").ifBlank { o.optString("secureHost") }
                 MatchConfig(
                     service = o.optString("service"),
                     version = o.optInt("v", 1),
@@ -135,6 +129,8 @@ class MatchNetworkProbe {
                     apiBase = o.optString("apiBase").trim().trimEnd('/'),
                     adminBase = o.optString("adminBase").trim().trimEnd('/'),
                     hotspotHost = GatewayResolver.normalizeHost(host),
+                    l2tpHost = GatewayResolver.normalizeHost(l2tp),
+                    l2tpPort = o.optInt("l2tpPort", 1701).takeIf { it in 1..65535 } ?: 1701,
                 )
             } catch (_: Exception) {
                 null

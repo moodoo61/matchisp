@@ -31,6 +31,8 @@ import type {
   StatusServiceInput,
   TextAd,
   TextAdInput,
+  AndroidPushMessage,
+  AndroidPushEvent,
 } from './types';
 
 const loginBase = '/pages/login';
@@ -433,5 +435,44 @@ export function updateMorePageStory(
 export function deleteMorePageStory(id: string) {
   return api<{ success: boolean }>(`${moreBase}/story/${id}`, {
     method: 'DELETE',
+  });
+}
+
+export const PUBLIC_ANDROID_PUSH_ENDPOINTS = {
+  hello: '/api/public/android-push/hello',
+  register: '/api/public/android-push/register',
+  pending: '/api/public/android-push/pending',
+} as const;
+
+export function listAndroidPush() {
+  return api<AndroidPushMessage[]>('/pages/android-push');
+}
+
+export function androidPushDeviceCount() {
+  return api<{ count: number }>('/pages/android-push/devices');
+}
+
+export function sendAndroidPush(input: { title: string; body: string }) {
+  return api<AndroidPushMessage>('/pages/android-push', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function listAndroidPushEvents() {
+  return api<AndroidPushEvent[]>('/pages/android-push/events');
+}
+
+export function updateAndroidPushEvents(
+  events: Array<{
+    eventKey: string;
+    title: string;
+    body: string;
+    enabled: boolean;
+  }>,
+) {
+  return api<AndroidPushEvent[]>('/pages/android-push/events', {
+    method: 'PUT',
+    body: JSON.stringify({ events }),
   });
 }

@@ -5,6 +5,8 @@ import Link from 'next/link';
 export type SectionTab = {
   href: string;
   label: string;
+  /** تسمية أقصر للشاشات الضيقة */
+  shortLabel?: string;
   active?: boolean;
 };
 
@@ -22,7 +24,14 @@ export function SectionTabs({ tabs }: Props) {
           href={tab.href}
           className={`section-tab${tab.active ? ' active' : ''}`}
         >
-          {tab.label}
+          {tab.shortLabel ? (
+            <>
+              <span className="section-tab-full">{tab.label}</span>
+              <span className="section-tab-short">{tab.shortLabel}</span>
+            </>
+          ) : (
+            tab.label
+          )}
         </Link>
       ))}
     </nav>

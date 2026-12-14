@@ -11,7 +11,7 @@ export type PermissionTreeNode = {
 
 /**
  * هيكل النظام للصلاحيات — يطابق الشريط الجانبي والأقسام الفرعية.
- * network تحت الإعدادات كما في الواجهة.
+ * partners تحت إدارة الصفحة، وnetwork تحت الإعدادات كما في الواجهة.
  */
 export const PERMISSION_TREE: readonly PermissionTreeNode[] = [
   {
@@ -124,6 +124,25 @@ export const PERMISSION_TREE: readonly PermissionTreeNode[] = [
           'page_management.more_page.story:manage',
         ],
       },
+      {
+        key: 'page_management.android_push',
+        label: 'إشعارات التطبيق',
+        codes: [
+          'page_management.android_push:read',
+          'page_management.android_push:create',
+          'page_management.android_push:manage',
+        ],
+      },
+      {
+        key: 'partners',
+        label: 'الوكلاء',
+        codes: [
+          'partners:read',
+          'partners:create',
+          'partners:update',
+          'partners:delete',
+        ],
+      },
     ],
   },
   {
@@ -194,88 +213,6 @@ export const PERMISSION_TREE: readonly PermissionTreeNode[] = [
       'team:create',
       'team:update',
       'team:delete',
-    ],
-  },
-  {
-    key: 'partners',
-    label: 'الوكلاء',
-    codes: [
-      'partners:read',
-      'partners:create',
-      'partners:update',
-      'partners:delete',
-    ],
-  },
-  {
-    key: 'maintenance',
-    label: 'الصيانة',
-    children: [
-      {
-        key: 'maintenance.read',
-        label: 'عرض فقط',
-        codes: ['maintenance:read'],
-      },
-      {
-        key: 'maintenance.request',
-        label: 'تقديم بلاغ (دعم / مكتب)',
-        codes: ['maintenance.request:create'],
-      },
-      {
-        key: 'maintenance.triage',
-        label: 'فرز وتحويل لأمر عمل',
-        codes: ['maintenance:triage'],
-      },
-      {
-        key: 'maintenance.dispatch',
-        label: 'توزيع على الفنيين',
-        codes: ['maintenance:dispatch'],
-      },
-      {
-        key: 'maintenance.execute',
-        label: 'تنفيذ ميداني (فني)',
-        codes: ['maintenance:execute'],
-      },
-      {
-        key: 'maintenance.parts',
-        label: 'طلبات القطع / أمين مواد',
-        codes: ['maintenance:parts'],
-      },
-      {
-        key: 'maintenance.supervise',
-        label: 'إشراف ومراجعة وإغلاق',
-        codes: ['maintenance:supervise'],
-      },
-      {
-        key: 'maintenance.delete',
-        label: 'حذف بلاغات وأوامر',
-        codes: ['maintenance:delete'],
-      },
-    ],
-  },
-  {
-    key: 'inventory',
-    label: 'المخازن',
-    children: [
-      {
-        key: 'inventory.read',
-        label: 'عرض الأرصدة والأجهزة',
-        codes: ['inventory:read'],
-      },
-      {
-        key: 'inventory.manage',
-        label: 'إدارة الأصناف والتعديلات',
-        codes: ['inventory:manage'],
-      },
-      {
-        key: 'inventory.receive',
-        label: 'توريد / إرجاع',
-        codes: ['inventory:receive'],
-      },
-      {
-        key: 'inventory.issue',
-        label: 'صرف للأفراد / أوامر العمل',
-        codes: ['inventory:issue'],
-      },
     ],
   },
   {
@@ -473,11 +410,9 @@ export function permissionSectionKey(code: string): string {
 export const PERMISSION_SECTION_ORDER = [
   'dashboard',
   'page_management',
+  'partners',
   'live',
   'team',
-  'partners',
-  'maintenance',
-  'inventory',
   'service_monitor',
   'comms',
   'settings',
@@ -496,8 +431,6 @@ export const PERMISSION_SECTION_LABELS: Record<PermissionSectionKey, string> = {
   live: 'البث المباشر',
   team: 'الفريق',
   partners: 'الوكلاء',
-  maintenance: 'الصيانة',
-  inventory: 'المخازن',
   service_monitor: 'مراقب الخدمات',
   comms: 'الاتصال',
   settings: 'الإعدادات',

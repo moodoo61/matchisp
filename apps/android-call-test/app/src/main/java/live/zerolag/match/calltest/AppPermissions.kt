@@ -95,6 +95,7 @@ object AppPermissions {
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             needed += Manifest.permission.NEARBY_WIFI_DEVICES
+            needed += Manifest.permission.POST_NOTIFICATIONS
         }
         val missing = needed.filter {
             ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED

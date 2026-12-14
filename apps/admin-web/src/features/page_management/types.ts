@@ -367,3 +367,22 @@ export type MorePageStoryInput = {
   sortOrder?: number;
   isActive?: boolean;
 };
+
+export type AndroidPushMessage = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  actorId: string | null;
+};
+
+export type AndroidPushEventKey = 'on_network' | 'switch_user' | 'disconnect';
+
+export type AndroidPushEvent = {
+  id: string;
+  eventKey: AndroidPushEventKey | string;
+  title: string;
+  body: string;
+  enabled: boolean;
+  updatedAt?: string;
+};

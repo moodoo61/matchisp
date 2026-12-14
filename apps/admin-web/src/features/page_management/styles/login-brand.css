@@ -1,0 +1,156 @@
+/* بطاقة العلامة — مصدر، ثم شعار+اسم مع حفظ بجانب الاسم */
+.login-brand-form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: none;
+  padding: 0.65rem 0.75rem 0.5rem;
+}
+
+.login-brand-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+
+.login-brand-source .check-row {
+  margin: 0;
+  color: var(--text);
+}
+
+.login-brand-link {
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.login-brand-link:hover {
+  color: var(--accent);
+}
+
+.login-brand-fields {
+  display: grid;
+  grid-template-columns: auto minmax(12rem, 22rem);
+  justify-content: start;
+  gap: 0.85rem 1.25rem;
+  align-items: start;
+}
+
+.login-brand-fields > label,
+.login-brand-name-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.login-brand-name-field {
+  width: 22rem;
+  max-width: 100%;
+}
+
+.login-brand-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.login-brand-name-row input[type='text'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.login-brand-name-row .btn {
+  flex-shrink: 0;
+  min-height: 2.65rem;
+}
+
+.login-brand-form input[type='text'] {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  padding: 0.65rem 0.8rem;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.65rem;
+}
+
+.login-brand-form input[type='text']:hover:not(:disabled) {
+  border-color: #b8c4d1;
+}
+
+.login-brand-form input[type='text']:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+
+.login-brand-form input[type='text']:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+
+@media (max-width: 960px) {
+  .login-brand-form {
+    gap: 0.55rem;
+    padding: 0.4rem 0.35rem 0.3rem;
+  }
+
+  .login-brand-source {
+    gap: 0.35rem 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  /* شعار + اسم في صف واحد حتى على الموبايل */
+  .login-brand-fields {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.45rem 0.65rem;
+    align-items: end;
+  }
+
+  .login-brand-name-field {
+    width: auto;
+    max-width: none;
+  }
+
+  .login-brand-name-row {
+    gap: 0.35rem;
+  }
+
+  .login-brand-name-row .btn {
+    flex-shrink: 0;
+    min-height: 2.1rem;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .login-brand-form input[type='text'] {
+    min-height: 2.1rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.84rem;
+  }
+
+  .login-brand-logo-field .general-logo-thumb {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  .login-brand-logo-field .general-logo-compact-row {
+    min-height: 2.1rem;
+    gap: 0.35rem;
+  }
+
+  .login-brand-logo-field .general-logo-compact-row .btn {
+    min-height: 2.1rem;
+    padding: 0.25rem 0.45rem;
+    font-size: 0.75rem;
+  }
+
+  .login-brand-logo-field .general-logo-compact-row .btn svg {
+    width: 14px;
+    height: 14px;
+  }
+}

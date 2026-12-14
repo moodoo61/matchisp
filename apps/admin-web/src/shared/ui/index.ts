@@ -7,6 +7,7 @@ export { CopyApiIcon } from './CopyApiIcon';
 export { SidebarNav } from './SidebarNav';
 export type { NavItem, NavChild } from './SidebarNav';
 export { ImageUploadField } from './ImageUploadField';
+export { CompactLogoUpload } from './CompactLogoUpload';
 export { SectionTabs } from './SectionTabs';
 export type { SectionTab } from './SectionTabs';
 export { CardEnableToggle } from './CardEnableToggle';

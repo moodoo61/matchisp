@@ -6,6 +6,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import live.zerolag.match.calltest.R
 import live.zerolag.match.calltest.hotspot.HotspotSession
+import live.zerolag.match.calltest.ui.more.MoreMenu
 import live.zerolag.match.calltest.ui.sections.LoginSectionActivity
 import live.zerolag.match.calltest.ui.status.HomeActivity
 
@@ -16,6 +17,8 @@ object LoginTabs {
     const val HOME = "home"
     const val SALES = "sales"
     const val CONTACT = "contact"
+    const val LOGS = "logs"
+    const val SETTINGS = "settings"
 
     fun bind(activity: Activity, selected: String? = null) {
         val tabs = activity.findViewById<android.view.View>(R.id.infoTabs) ?: return
@@ -26,6 +29,9 @@ object LoginTabs {
         activity.findViewById<ImageView>(R.id.tabHome).setOnClickListener { open(activity, HOME) }
         activity.findViewById<TextView>(R.id.tabSales).setOnClickListener { open(activity, SALES) }
         activity.findViewById<TextView>(R.id.tabContact).setOnClickListener { open(activity, CONTACT) }
+        activity.findViewById<ImageView>(R.id.tabMore).setOnClickListener { view ->
+            MoreMenu.show(activity, view)
+        }
     }
 
     fun hide(activity: Activity) {
@@ -72,45 +78,43 @@ object LoginTabs {
     }
 
     fun highlight(activity: Activity, kind: String?) {
-        fun apply(id: Int, tabId: String, filled: Boolean) {
+        fun apply(id: Int, tabId: String) {
             val view = activity.findViewById<TextView>(id) ?: return
             val selected = kind == tabId
             view.alpha = 1f
-            when {
-                filled && selected -> {
-                    view.setBackgroundResource(R.drawable.bg_tab_filled)
-                    view.setTextColor(0xFFFFFFFF.toInt())
-                }
-                filled -> {
-                    view.setBackgroundResource(R.drawable.bg_tab_filled)
-                    view.setTextColor(0xFFFFFFFF.toInt())
-                    view.alpha = 0.45f
-                }
-                selected -> {
-                    view.setBackgroundResource(R.drawable.bg_tab_underline)
-                    view.setTextColor(0xFF0EA5E9.toInt())
-                }
-                else -> {
-                    view.background = null
-                    view.setTextColor(0xFF64748B.toInt())
-                }
+            if (selected) {
+                view.setBackgroundResource(R.drawable.bg_tab_active)
+                view.setTextColor(0xFFFFFFFF.toInt())
+            } else {
+                view.background = null
+                view.setTextColor(0xFF64748B.toInt())
             }
         }
-        apply(R.id.tabServices, SERVICES, true)
-        apply(R.id.tabPricing, PRICING, false)
-        apply(R.id.tabSales, SALES, false)
-        apply(R.id.tabContact, CONTACT, false)
+        apply(R.id.tabServices, SERVICES)
+        apply(R.id.tabPricing, PRICING)
+        apply(R.id.tabSales, SALES)
+        apply(R.id.tabContact, CONTACT)
 
-        val home = activity.findViewById<ImageView>(R.id.tabHome) ?: return
-        val homeOn = kind == HOME || kind == null
-        if (homeOn) {
-            home.setBackgroundResource(R.drawable.bg_tab_filled)
-            home.setColorFilter(0xFFFFFFFF.toInt())
-            home.alpha = 1f
+        fun iconTab(id: Int, tabId: String, defaultOn: Boolean = false) {
+            val view = activity.findViewById<ImageView>(id) ?: return
+            val selected = kind == tabId || (defaultOn && kind == null)
+            if (selected) {
+                view.setBackgroundResource(R.drawable.bg_tab_active)
+                view.setColorFilter(0xFFFFFFFF.toInt())
+            } else {
+                view.background = null
+                view.setColorFilter(0xFF64748B.toInt())
+            }
+        }
+        iconTab(R.id.tabHome, HOME, defaultOn = true)
+        val more = activity.findViewById<ImageView>(R.id.tabMore) ?: return
+        val moreOn = kind == LOGS || kind == SETTINGS
+        if (moreOn) {
+            more.setBackgroundResource(R.drawable.bg_tab_active)
+            more.setColorFilter(0xFFFFFFFF.toInt())
         } else {
-            home.background = null
-            home.setColorFilter(0xFF64748B.toInt())
-            home.alpha = 1f
+            more.background = null
+            more.setColorFilter(0xFF64748B.toInt())
         }
     }
 }

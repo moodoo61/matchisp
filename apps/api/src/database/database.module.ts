@@ -5,10 +5,8 @@ import { PrismaClient as LiveClient } from '../../generated/live';
 import { PrismaClient as BreakClient } from '../../generated/break';
 import { PrismaClient as CommsClient } from '../../generated/comms';
 import { PrismaClient as MagazineClient } from '../../generated/magazine';
-import { PrismaClient as MaintenanceClient } from '../../generated/maintenance';
 import { PrismaClient as PartnersClient } from '../../generated/partners';
 import { PrismaClient as TasksClient } from '../../generated/tasks';
-import { PrismaClient as InventoryClient } from '../../generated/inventory';
 import { PrismaClient as OrdersClient } from '../../generated/orders';
 import { PrismaClient as SupportClient } from '../../generated/support';
 import { PrismaClient as ExpensesClient } from '../../generated/expenses';
@@ -77,18 +75,6 @@ export class PrismaMagazineService
   }
 }
 
-export class PrismaMaintenanceService
-  extends MaintenanceClient
-  implements OnModuleInit, OnModuleDestroy
-{
-  async onModuleInit() {
-    await this.$connect();
-  }
-  async onModuleDestroy() {
-    await this.$disconnect();
-  }
-}
-
 export class PrismaPartnersService
   extends PartnersClient
   implements OnModuleInit, OnModuleDestroy
@@ -103,18 +89,6 @@ export class PrismaPartnersService
 
 export class PrismaTasksService
   extends TasksClient
-  implements OnModuleInit, OnModuleDestroy
-{
-  async onModuleInit() {
-    await this.$connect();
-  }
-  async onModuleDestroy() {
-    await this.$disconnect();
-  }
-}
-
-export class PrismaInventoryService
-  extends InventoryClient
   implements OnModuleInit, OnModuleDestroy
 {
   async onModuleInit() {
@@ -212,10 +186,8 @@ export class PrismaNetworkService
     PrismaBreakService,
     PrismaCommsService,
     PrismaMagazineService,
-    PrismaMaintenanceService,
     PrismaPartnersService,
     PrismaTasksService,
-    PrismaInventoryService,
     PrismaOrdersService,
     PrismaSupportService,
     PrismaExpensesService,
@@ -231,10 +203,8 @@ export class PrismaNetworkService
     PrismaBreakService,
     PrismaCommsService,
     PrismaMagazineService,
-    PrismaMaintenanceService,
     PrismaPartnersService,
     PrismaTasksService,
-    PrismaInventoryService,
     PrismaOrdersService,
     PrismaSupportService,
     PrismaExpensesService,

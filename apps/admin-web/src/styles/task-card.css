@@ -58,3 +58,74 @@
   border-top: 1px solid var(--border);
   background: #fafbfc;
 }
+
+@media (max-width: 960px) {
+  .task-stack {
+    gap: 0.75rem;
+  }
+
+  .task-card-head {
+    padding: 0.55rem 0.65rem;
+    gap: 0.45rem;
+  }
+
+  .task-card-head h2 {
+    font-size: 0.9rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .task-card-actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 0.22rem;
+    max-width: 60%;
+  }
+
+  /* أزرار نصية في الهيدر (مثل التحديث) — اسمح بالالتفاف */
+  .task-card-actions:has(.btn) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: min(100%, 14rem);
+  }
+
+  .task-card-actions .icon-btn {
+    width: 1.7rem;
+    height: 1.7rem;
+    min-width: 1.7rem;
+    min-height: 1.7rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+  }
+
+  .task-card-actions .icon-btn svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+  }
+
+  .task-card-actions .btn {
+    min-height: 1.7rem;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.75rem;
+  }
+
+  .task-card-body {
+    padding: 0.25rem 0.35rem 0.4rem;
+  }
+
+  .task-card-body > .muted {
+    margin: 0.35rem 0.35rem 0.5rem;
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .task-card-footer {
+    padding: 0.45rem 0.55rem;
+  }
+}

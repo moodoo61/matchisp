@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.CaptivePortal
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -12,8 +13,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
- * يخبر أندرويد أن بوابة الهوتسبوت اكتملت حتى تختفي علامة التعجب
- * وإشعار «يلزم تسجيل الدخول إلى الشبكة».
+ * يخبر أندرويد أن الشبكة صارت تملك إنترنت حتى تختفي علامة التعجب.
  */
 object CaptivePortalAck {
     @Volatile private var portal: CaptivePortal? = null
@@ -26,15 +26,16 @@ object CaptivePortalAck {
         extraNetwork(intent)?.let { network = it }
     }
 
-    fun notifyInternetReady(context: Context) {
+    fun notifyInternetReady(context: Context, throughVpn: Boolean = false) {
         val app = context.applicationContext
         runCatching { portal?.reportCaptivePortalDismissed() }
-        reportValidated(app)
-        if (acked) return
+        if (throughVpn) WifiNetwork.unbindProcess(app)
+        reportValidated(app, throughVpn)
+        if (acked && !throughVpn) return
         acked = true
         thread(name = "captive-ack", isDaemon = true) {
-            probePublic204(app)
-            reportValidated(app)
+            probePublic204(app, throughVpn)
+            reportValidated(app, throughVpn)
         }
     }
 
@@ -44,18 +45,31 @@ object CaptivePortalAck {
         network = null
     }
 
-    private fun reportValidated(context: Context) {
+    private fun reportValidated(context: Context, throughVpn: Boolean) {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return
-        val net = network ?: cm.activeNetwork ?: return
-        runCatching { cm.reportNetworkConnectivity(net, true) }
+        val net = if (throughVpn) vpnNetwork(cm) else (network ?: cm.activeNetwork)
+        if (net != null) runCatching { cm.reportNetworkConnectivity(net, true) }
+        if (throughVpn) {
+            runCatching { cm.activeNetwork?.let { cm.reportNetworkConnectivity(it, true) } }
+        }
     }
 
-    private fun probePublic204(context: Context) {
+    private fun vpnNetwork(cm: ConnectivityManager): Network? {
+        return cm.allNetworks.firstOrNull { net ->
+            cm.getNetworkCapabilities(net)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        }
+    }
+
+    private fun probePublic204(context: Context, throughVpn: Boolean) {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        val net = network ?: cm?.activeNetwork
-        if (net != null && cm != null) {
-            runCatching { cm.bindProcessToNetwork(net) }
+        if (throughVpn) {
+            WifiNetwork.unbindProcess(context)
+        } else {
+            val net = network ?: cm?.activeNetwork
+            if (net != null && cm != null) {
+                runCatching { cm.bindProcessToNetwork(net) }
+            }
         }
         val client = OkHttpClient.Builder()
             .followRedirects(false)
@@ -65,9 +79,11 @@ object CaptivePortalAck {
             .build()
         val urls = listOf(
             "http://connectivitycheck.gstatic.com/generate_204",
+            "https://connectivitycheck.gstatic.com/generate_204",
             "http://www.google.com/gen_204",
             "http://connectivitycheck.android.com/generate_204",
             "http://clients3.google.com/generate_204",
+            "https://www.google.com/generate_204",
         )
         try {
             for (url in urls) {
@@ -78,7 +94,7 @@ object CaptivePortalAck {
                 }
             }
         } finally {
-            WifiNetwork.bindProcess(context)
+            if (!throughVpn) WifiNetwork.bindProcess(context)
         }
     }
 

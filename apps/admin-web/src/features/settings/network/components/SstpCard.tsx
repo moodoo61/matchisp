@@ -146,10 +146,7 @@ export function SstpCard() {
           </div>
 
           {data.probe ? (
-            <p
-              className={data.probe.tlsOk ? 'muted' : 'error'}
-              style={{ marginTop: 0 }}
-            >
+            <p className={`sstp-probe ${data.probe.tlsOk ? 'muted' : 'error'}`}>
               فحص الوصول: {data.probe.detail}
               {' · '}
               TCP {data.probe.tcpOk ? '✓' : '✗'} / TLS{' '}
@@ -157,12 +154,10 @@ export function SstpCard() {
             </p>
           ) : null}
           {data.mikrotikHint ? (
-            <p className="muted" style={{ marginTop: 0 }}>
-              {data.mikrotikHint}
-            </p>
+            <p className="muted sstp-hint">{data.mikrotikHint}</p>
           ) : null}
 
-          <form className="form sstp-form" onSubmit={onSave}>
+          <form className="form form-full sstp-form" onSubmit={onSave}>
             <div className="sstp-form-row">
               <label>
                 المضيف
@@ -185,56 +180,54 @@ export function SstpCard() {
                 />
               </label>
             </div>
-            <div className="sstp-form-row">
-              <label>
-                كلمة المرور
+            <label>
+              كلمة المرور
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={
+                  data.passwordSet ? '•••••••• (اتركها فارغة للإبقاء)' : ''
+                }
+                disabled={!canManage || busy}
+                dir="ltr"
+                autoComplete="new-password"
+              />
+            </label>
+            <div className="sstp-checks">
+              <label className="check-row">
                 <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={
-                    data.passwordSet ? '•••••••• (اتركها فارغة للإبقاء)' : ''
-                  }
+                  type="checkbox"
+                  checked={certWarn}
+                  onChange={(e) => setCertWarn(e.target.checked)}
                   disabled={!canManage || busy}
-                  dir="ltr"
-                  autoComplete="new-password"
                 />
+                تجاهل تحذير الشهادة
               </label>
-              <div className="sstp-checks">
-                <label className="check-row">
-                  <input
-                    type="checkbox"
-                    checked={certWarn}
-                    onChange={(e) => setCertWarn(e.target.checked)}
-                    disabled={!canManage || busy}
-                  />
-                  تجاهل تحذير الشهادة
-                </label>
-                <label className="check-row">
-                  <input
-                    type="checkbox"
-                    checked={tlsExt}
-                    onChange={(e) => setTlsExt(e.target.checked)}
-                    disabled={!canManage || busy}
-                  />
-                  TLS hostname (SNI)
-                </label>
-                <label className="check-row">
-                  <input
-                    type="checkbox"
-                    checked={autoConnect}
-                    onChange={(e) => setAutoConnect(e.target.checked)}
-                    disabled={!canManage || busy}
-                  />
-                  اتصال تلقائي عند تشغيل النظام
-                </label>
-              </div>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={tlsExt}
+                  onChange={(e) => setTlsExt(e.target.checked)}
+                  disabled={!canManage || busy}
+                />
+                TLS hostname (SNI)
+              </label>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={autoConnect}
+                  onChange={(e) => setAutoConnect(e.target.checked)}
+                  disabled={!canManage || busy}
+                />
+                اتصال تلقائي عند تشغيل النظام
+              </label>
             </div>
 
             {canManage ? (
               <div className="sstp-actions">
                 <button className="btn" type="submit" disabled={busy}>
-                  حفظ الإعدادات
+                  حفظ
                 </button>
                 {data.connected ? (
                   <button

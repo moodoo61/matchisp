@@ -44,6 +44,10 @@ import { MorePageItemsController } from './controllers/more_page_items.controlle
 import { MorePageAboutController } from './controllers/more_page_about.controller';
 import { MorePageStoryController } from './controllers/more_page_story.controller';
 import { PublicMoreContentController } from './controllers/public_more_content.controller';
+import { AndroidPushService } from './service/android_push.service';
+import { AndroidPushEventsService } from './service/android_push_events.service';
+import { AndroidPushController } from './controllers/android_push.controller';
+import { PublicAndroidPushController } from './controllers/public_android_push.controller';
 
 @Module({
   imports: [AuditModule, SettingsModule],
@@ -68,6 +72,8 @@ import { PublicMoreContentController } from './controllers/public_more_content.c
     MorePageAboutController,
     MorePageStoryController,
     PublicMoreContentController,
+    AndroidPushController,
+    PublicAndroidPushController,
   ],
   providers: [
     PageCardFlagsService,
@@ -93,6 +99,8 @@ import { PublicMoreContentController } from './controllers/public_more_content.c
     MorePageStoryService,
     MorePagePublicService,
     MorePageUploadService,
+    AndroidPushService,
+    AndroidPushEventsService,
   ],
 })
 export class PageManagementModule {}

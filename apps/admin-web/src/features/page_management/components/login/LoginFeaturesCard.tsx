@@ -77,6 +77,7 @@ export function LoginFeaturesCard() {
     {
       key: 'order',
       header: 'الترتيب',
+      hideOnMobile: true,
       render: (row) => row.sortOrder,
     },
     {
@@ -190,6 +191,7 @@ export function LoginFeaturesCard() {
           تمرير المؤشر عليها.
         </p>
         <DataTable
+          compact
           columns={columns}
           rows={items}
           rowKey={(r) => r.id}

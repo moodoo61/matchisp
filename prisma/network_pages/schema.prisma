@@ -283,3 +283,38 @@ model MorePageStoryBlock {
   @@index([isActive, sortOrder])
   @@map("more_page_story_blocks")
 }
+
+/// جهاز أندرويد يستقبل إشعارات صفحة الإدارة
+model AndroidPushDevice {
+  id         String   @id @default(uuid()) @db.Uuid
+  deviceId   String   @unique
+  appVersion String   @default("")
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@map("android_push_devices")
+}
+
+/// إشعار مُرسل لتطبيق أندرويد
+model AndroidPushMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+  actorId   String?
+
+  @@index([createdAt])
+  @@map("android_push_messages")
+}
+
+/// قالب إشعار حدث افتراضي (دخول الشبكة / تبديل مستخدم / قطع الاتصال)
+model AndroidPushEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventKey  String   @unique
+  title     String
+  body      String
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@map("android_push_events")
+}

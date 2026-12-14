@@ -275,44 +275,41 @@ export function UpdatesCard() {
       : null;
 
   return (
-    <TaskCard
-      title="التحديث"
-      actions={
-        <div className="updates-card-actions">
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={busy || checking || jobRunning}
-            onClick={() => void onCheck()}
-          >
-            {checking ? 'جارٍ الفحص…' : 'فحص التحديثات'}
-          </button>
-          {canApply ? (
-            <button
-              type="button"
-              className="btn"
-              disabled={busy || checking || !canDownload}
-              onClick={() => void onApply()}
-            >
-              {jobRunning ? 'جارٍ التطبيق…' : 'تنزيل التحديثات'}
-            </button>
-          ) : null}
-          {canApply && (jobRunning || job?.phase === 'failed') ? (
-            <button
-              type="button"
-              className="btn secondary"
-              disabled={busy || checking}
-              onClick={() => void onResetJob()}
-            >
-              إعادة ضبط الحالة
-            </button>
-          ) : null}
-        </div>
-      }
-    >
+    <TaskCard title="التحديث">
       {error ? <p className="error-text">{error}</p> : null}
 
       {!status && busy ? <p className="muted">جارٍ التحميل…</p> : null}
+
+      <div className="updates-toolbar">
+        <button
+          type="button"
+          className="btn secondary"
+          disabled={busy || checking || jobRunning}
+          onClick={() => void onCheck()}
+        >
+          {checking ? 'جارٍ الفحص…' : 'فحص التحديثات'}
+        </button>
+        {canApply ? (
+          <button
+            type="button"
+            className="btn"
+            disabled={busy || checking || !canDownload}
+            onClick={() => void onApply()}
+          >
+            {jobRunning ? 'جارٍ التطبيق…' : 'تنزيل التحديثات'}
+          </button>
+        ) : null}
+        {canApply && (jobRunning || job?.phase === 'failed') ? (
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={busy || checking}
+            onClick={() => void onResetJob()}
+          >
+            إعادة ضبط الحالة
+          </button>
+        ) : null}
+      </div>
 
       {status ? (
         <div className="updates-panel">

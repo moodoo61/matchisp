@@ -8,7 +8,8 @@ import android.os.Handler
 import android.os.Looper
 
 /**
- * يُعلم عند تغيّر الشبكة النشطة (اتصال/قطع/تغيّر Gateway).
+ * يُعلم عند تغيّر شبكة الواي فاي فقط (اتصال/قطع/تغيّر Gateway).
+ * لا يعتمد الشبكة الافتراضية حتى لا يُعاد الإقلاع عند VPN أو التحقق من الإنترنت.
  */
 class NetworkMonitor(
     context: Context,
@@ -37,7 +38,7 @@ class NetworkMonitor(
         if (registered) return
         lastGateway = GatewayResolver.resolve(appContext)?.gateway
         runCatching {
-            cm.registerDefaultNetworkCallback(callback)
+            cm.registerNetworkCallback(WifiNetwork.request(), callback)
             registered = true
         }
     }

@@ -100,12 +100,14 @@ export function RoutesCard() {
     {
       key: 'proto',
       header: 'البروتوكول',
+      hideOnMobile: true,
       render: (row) => row.protocol || '—',
     },
     {
       key: 'metric',
       header: 'Metric',
       className: 'db-num',
+      hideOnMobile: true,
       render: (row) => row.metric ?? '—',
     },
   ];
@@ -128,6 +130,7 @@ export function RoutesCard() {
         {!data && !error ? <p className="muted">جاري القراءة…</p> : null}
         {data ? (
           <DataTable
+            compact
             columns={columns}
             rows={data.routes}
             rowKey={(r) =>

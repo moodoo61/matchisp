@@ -69,6 +69,7 @@ export function LoginTextAdsCard() {
     {
       key: 'order',
       header: 'الترتيب',
+      hideOnMobile: true,
       render: (row) => row.sortOrder,
     },
     {
@@ -175,7 +176,12 @@ export function LoginTextAdsCard() {
         }
       >
         {activeTexts.length ? <TickerPreview items={activeTexts} /> : null}
-        <DataTable columns={columns} rows={items} rowKey={(r) => r.id} />
+        <DataTable
+          compact
+          columns={columns}
+          rows={items}
+          rowKey={(r) => r.id}
+        />
       </TaskCard>
       {canCreate || canUpdate ? (
         <LoginTextAdModal

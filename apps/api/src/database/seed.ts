@@ -1,83 +1,13 @@
 import { hash } from 'bcrypt';
-import {
-  ALL_PERMISSIONS,
-  PERMISSION_LABELS,
-  PERMISSIONS,
-} from '@isp/shared';
+import { ALL_PERMISSIONS, PERMISSION_LABELS } from '@isp/shared';
 import { PrismaClient, UserStatus } from '../../generated/core';
 
-/** حزم أدوار تشغيلية جاهزة — تُحدَّث صلاحياتها في كل seed */
-const PRESET_ROLES: Array<{
-  code: string;
-  name: string;
-  description: string;
-  permissionCodes: string[];
-}> = [
-  {
-    code: 'maintenance_manager',
-    name: 'مسؤول الصيانة',
-    description:
-      'فرز، توزيع، مراجعة وإغلاق، قطع، وحذف — بدون تنفيذ ميداني إلزامي',
-    permissionCodes: [
-      PERMISSIONS.MAINTENANCE_READ,
-      PERMISSIONS.MAINTENANCE_REQUEST_CREATE,
-      PERMISSIONS.MAINTENANCE_TRIAGE,
-      PERMISSIONS.MAINTENANCE_DISPATCH,
-      PERMISSIONS.MAINTENANCE_PARTS,
-      PERMISSIONS.MAINTENANCE_SUPERVISE,
-      PERMISSIONS.MAINTENANCE_DELETE,
-    ],
-  },
-  {
-    code: 'maintenance_technician',
-    name: 'فني صيانة',
-    description: 'تنفيذ أوامر العمل الميدانية (قبول / بدء / إنجاز / طلب قطع)',
-    permissionCodes: [
-      PERMISSIONS.MAINTENANCE_READ,
-      PERMISSIONS.MAINTENANCE_EXECUTE,
-    ],
-  },
-  {
-    code: 'maintenance_desk',
-    name: 'مكتب البلاغات',
-    description: 'تقديم بلاغات ومتابعة العرض فقط',
-    permissionCodes: [
-      PERMISSIONS.MAINTENANCE_READ,
-      PERMISSIONS.MAINTENANCE_REQUEST_CREATE,
-    ],
-  },
-];
-
-async function syncRolePermissions(
-  prisma: PrismaClient,
-  roleId: string,
-  permissionCodes: string[],
-) {
-  const perms = await prisma.permission.findMany({
-    where: { code: { in: permissionCodes } },
-  });
-  const want = new Set(perms.map((p) => p.id));
-  const existing = await prisma.rolePermission.findMany({
-    where: { roleId },
-    select: { permissionId: true },
-  });
-  const have = new Set(existing.map((e) => e.permissionId));
-
-  for (const permissionId of want) {
-    if (have.has(permissionId)) continue;
-    await prisma.rolePermission.create({
-      data: { roleId, permissionId },
-    });
-  }
-  for (const permissionId of have) {
-    if (want.has(permissionId)) continue;
-    await prisma.rolePermission.delete({
-      where: {
-        roleId_permissionId: { roleId, permissionId },
-      },
-    });
-  }
-}
+/** أدوار أُلغيت مع قسم الصيانة — تُفك عن المستخدمين وتُحذف في كل seed */
+const REMOVED_ROLE_CODES = [
+  'maintenance_manager',
+  'maintenance_technician',
+  'maintenance_desk',
+] as const;
 
 async function main() {
   const prisma = new PrismaClient();
@@ -144,25 +74,20 @@ async function main() {
     });
   }
 
-  for (const preset of PRESET_ROLES) {
-    const presetRole = await prisma.role.upsert({
-      where: { code: preset.code },
-      update: {
-        name: preset.name,
-        description: preset.description,
-        isSystem: true,
-      },
-      create: {
-        code: preset.code,
-        name: preset.name,
-        description: preset.description,
-        isSystem: true,
-      },
+  const removedRoles = await prisma.role.findMany({
+    where: { code: { in: [...REMOVED_ROLE_CODES] } },
+    select: { id: true, code: true },
+  });
+  if (removedRoles.length) {
+    const roleIds = removedRoles.map((r) => r.id);
+    await prisma.userRole.deleteMany({ where: { roleId: { in: roleIds } } });
+    await prisma.rolePermission.deleteMany({
+      where: { roleId: { in: roleIds } },
     });
-    await syncRolePermissions(
-      prisma,
-      presetRole.id,
-      preset.permissionCodes,
+    await prisma.role.deleteMany({ where: { id: { in: roleIds } } });
+    // eslint-disable-next-line no-console
+    console.log(
+      `Removed roles: ${removedRoles.map((r) => r.code).join(', ')}`,
     );
   }
 
@@ -198,10 +123,6 @@ async function main() {
 
   // eslint-disable-next-line no-console
   console.log(`Seeded admin user: ${username}`);
-  // eslint-disable-next-line no-console
-  console.log(
-    `Preset roles: ${PRESET_ROLES.map((r) => r.code).join(', ')}`,
-  );
   await prisma.$disconnect();
 }
 

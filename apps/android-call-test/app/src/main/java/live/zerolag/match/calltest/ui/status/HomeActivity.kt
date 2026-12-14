@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
+import android.view.View
 import java.net.Inet4Address
 import android.widget.AutoCompleteTextView
 import android.widget.CheckBox
@@ -39,6 +40,10 @@ import live.zerolag.match.calltest.hotspot.WifiNetwork
 import live.zerolag.match.calltest.ui.call.CallActivity
 import live.zerolag.match.calltest.ui.login.HotspotLoginActivity
 import live.zerolag.match.calltest.ui.login.LoginTabs
+import live.zerolag.match.calltest.secure.SecureLink
+import live.zerolag.match.calltest.secure.SecureSession
+import live.zerolag.match.calltest.status.SessionLive
+import live.zerolag.match.calltest.status.SessionNotify
 import live.zerolag.match.calltest.ui.widget.NetworkBar
 import live.zerolag.match.calltest.ui.widget.ServiceCards
 import live.zerolag.match.calltest.ui.widget.spinnerAdapter
@@ -60,11 +65,16 @@ class HomeActivity : RtlActivity() {
     private var speedValues: List<String> = emptyList()
     private var probeJob: Job? = null
     private var uiReady = false
+    private var leavingToLogin = false
     private val handler = Handler(Looper.getMainLooper())
     private val wifiTicker = object : Runnable {
         override fun run() {
-            if (uiReady) refreshNetworkBar()
-            handler.postDelayed(this, 2000)
+            if (uiReady) {
+                refreshNetworkBar()
+                if (SecureSession.connected) bindSecureTraffic()
+                SessionLive.tick()
+            }
+            handler.postDelayed(this, 1000)
         }
     }
 
@@ -86,7 +96,23 @@ class HomeActivity : RtlActivity() {
     }
 
     private fun ensureSession() {
+        if (leavingToLogin || isFinishing) return
         probeJob?.cancel()
+        if (SecureSession.connected) {
+            if (!uiReady) {
+                binding = ActivityHomeBinding.inflate(layoutInflater)
+                setContentView(binding.root)
+                uiReady = true
+                setupUi()
+            }
+            bindSecureStatus()
+            load(prefs.lastApiBase.takeIf { it.isNotBlank() })
+            return
+        }
+        if (uiReady && HotspotSession.authenticated) {
+            SessionNotify.sync(this)
+            return
+        }
         if (!uiReady) {
             val root = FrameLayout(this)
             root.addView(
@@ -103,40 +129,57 @@ class HomeActivity : RtlActivity() {
         probeJob = lifecycleScope.launch {
             when (val state = networkProbe.probe(this@HomeActivity)) {
                 is MatchNetworkState.OnMatchNetwork -> {
-                    if (!state.loggedIn) {
-                        openLogin()
-                        return@launch
+                    live.zerolag.match.calltest.hotspot.MatchPresence.onMatch = true
+                    SessionNotify.sync(this@HomeActivity)
+                    if (state.loggedIn) {
+                        gateway = state.gateway
+                        HotspotSession.markLoggedIn(
+                            state.gateway.gateway,
+                            state.gateway.baseUrl,
+                            state.username?.takeIf { it.isNotBlank() }
+                                ?: HotspotSession.username.takeIf { it.isNotBlank() }
+                                ?: intent.getStringExtra(EXTRA_USERNAME)
+                                ?: prefs.hotspotUsername,
+                        )
+                        CaptivePortalAck.notifyInternetReady(this@HomeActivity)
                     }
-                    gateway = state.gateway
-                    HotspotSession.markLoggedIn(
-                        state.gateway.gateway,
-                        state.gateway.baseUrl,
-                        state.username?.takeIf { it.isNotBlank() }
-                            ?: HotspotSession.username.takeIf { it.isNotBlank() }
-                            ?: intent.getStringExtra(EXTRA_USERNAME)
-                            ?: prefs.hotspotUsername,
-                    )
                     if (!uiReady) {
                         binding = ActivityHomeBinding.inflate(layoutInflater)
                         setContentView(binding.root)
                         uiReady = true
                         setupUi()
                     }
-                    CaptivePortalAck.notifyInternetReady(this@HomeActivity)
-                    load(state.config?.apiBase)
+                    if (state.loggedIn) load(state.config?.apiBase)
                 }
-                else -> openLogin()
+                else -> {
+                    live.zerolag.match.calltest.hotspot.MatchPresence.onMatch = false
+                    SessionNotify.sync(this@HomeActivity)
+                    if (!uiReady) {
+                        binding = ActivityHomeBinding.inflate(layoutInflater)
+                        setContentView(binding.root)
+                        uiReady = true
+                        setupUi()
+                    }
+                }
             }
         }
     }
 
     private fun setupUi() {
         binding.btnLogoutHotspot.setOnClickListener { logout(eraseCookie = true) }
-        binding.btnDisconnectKeep.setOnClickListener { logout(eraseCookie = false) }
+        binding.btnDisconnectKeep.setOnClickListener { logoutAndExit() }
         binding.btnChangeSpeed.setOnClickListener { changeSpeed() }
         bindFooter()
         LoginTabs.bind(this, LoginTabs.HOME)
-        WifiNetwork.bindProcess(this)
+        SessionNotify.sync(this)
+        if (SecureSession.connected) {
+            WifiNetwork.unbindProcess(this)
+            CaptivePortalAck.notifyInternetReady(this, throughVpn = true)
+        } else {
+            WifiNetwork.bindProcess(this)
+        }
+        live.zerolag.match.calltest.push.AndroidPushInbox.start(this)
+        live.zerolag.match.calltest.push.NetworkEventNotify.prefetch(this, prefs.lastApiBase)
         AppPermissions.requestWifiIdentity(this)
         refreshNetworkBar()
     }
@@ -190,6 +233,10 @@ class HomeActivity : RtlActivity() {
                     },
                 ),
             )
+            if (SecureSession.connected) {
+                binding.currentSpeed.text = "اتصال آمن"
+                bindSecureTraffic()
+            }
         }
     }
 
@@ -205,11 +252,20 @@ class HomeActivity : RtlActivity() {
             prefs.hotspotUsername = user
             gateway?.let { HotspotSession.markLoggedIn(it.gateway, it.baseUrl, user) }
         }
-        binding.sessionIp.text = pick(fields.ip, localIpv4())
-        val left = pick(fields.sessionTimeLeft)
-        val up = pick(fields.uptime)
-        binding.sessionTime.text = joinPair(left, up)
-        binding.sessionBytes.text = joinPair(pick(fields.remainBytes), pick(fields.bytesOut, fields.bytesIn))
+        binding.sessionIp.text = pick(
+            SecureSession.assignedIp.takeIf { SecureSession.connected }.orEmpty(),
+            fields.ip,
+            localIpv4(),
+        )
+        if (SecureSession.connected) {
+            bindSecureTraffic()
+        } else {
+            val left = pick(fields.sessionTimeLeft)
+            val up = pick(fields.uptime)
+            binding.sessionTime.text = joinPair(left, up)
+            binding.sessionBytes.text = joinPair(pick(fields.remainBytes), pick(fields.bytesOut, fields.bytesIn))
+        }
+        SessionLive.publish(fields)
         refreshNetworkBar()
     }
 
@@ -320,21 +376,64 @@ class HomeActivity : RtlActivity() {
         dialog.show()
     }
 
+    private fun bindSecureStatus() {
+        binding.sessionUser.text = pick(SecureSession.username, prefs.hotspotUsername)
+        binding.sessionIp.text = pick(SecureSession.assignedIp)
+        binding.currentSpeed.text = "اتصال آمن"
+        bindSecureTraffic()
+        refreshNetworkBar()
+        bindFooter()
+    }
+
+    private fun bindSecureTraffic() {
+        if (!uiReady || !SecureSession.connected) return
+        binding.sessionTime.text = "${SecureSession.elapsedLabel()} / —"
+        binding.sessionBytes.text = "${SecureSession.downloadLabel()} / —"
+    }
+
     private fun logout(eraseCookie: Boolean) {
         lifecycleScope.launch {
-            val gw = gateway ?: GatewayResolver.resolve(this@HomeActivity)
-            gw?.let { sessionClient.logout(it, eraseCookie) }
-            CaptivePortalAck.reset()
-            HotspotSession.markLoggedOut()
-            if (eraseCookie) prefs.clearHotspotCredentials()
+            live.zerolag.match.calltest.push.NetworkEventNotify.onSwitchUser(this@HomeActivity)
+            endSession(eraseCookie)
             openLogin()
         }
     }
 
+    private fun logoutAndExit() {
+        lifecycleScope.launch {
+            live.zerolag.match.calltest.push.NetworkEventNotify.onDisconnect(this@HomeActivity)
+            endSession(eraseCookie = false)
+            kotlinx.coroutines.delay(700)
+            // لا نقتل العملية هنا حتى يبقى مراقب الواي فاي فعّالاً لتذكرني.
+            finishAffinity()
+            moveTaskToBack(true)
+        }
+    }
+
+    private suspend fun endSession(eraseCookie: Boolean) {
+        if (SecureSession.connected) SecureLink.disconnect(this)
+        val gw = gateway ?: GatewayResolver.resolve(this)
+        gw?.let { sessionClient.logout(it, eraseCookie) }
+        CaptivePortalAck.reset()
+        HotspotSession.markLoggedOut()
+        if (eraseCookie) {
+            live.zerolag.match.calltest.hotspot.HotspotCookies.clear(this)
+        } else {
+            live.zerolag.match.calltest.hotspot.RememberGate.hold(this)
+        }
+        SessionNotify.stop(this)
+    }
+
     private fun openLogin() {
+        if (leavingToLogin || isFinishing) return
+        leavingToLogin = true
         startActivity(
             Intent(this, HotspotLoginActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
             },
         )
         finish()

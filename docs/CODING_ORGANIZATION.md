@@ -12,7 +12,7 @@
 | Frontend pages | `apps/admin-web/src/app/(admin)/<section>/` |
 | Frontend feature UI | `apps/admin-web/src/features/<section>/` |
 
-أمثلة أسماء الأقسام: `team`, `roles`, `audit`, `live`, `magazine`, `maintenance`, `partners`, `inventory`, `orders`, `support`, `expenses`, `network_pages`.
+أمثلة أسماء الأقسام: `team`, `roles`, `audit`, `live`, `magazine`, `partners`, `orders`, `support`, `expenses`, `network_pages`.
 
 **ممنوع:**
 - وضع منطق قسمين في نفس الملف أو نفس المجلد

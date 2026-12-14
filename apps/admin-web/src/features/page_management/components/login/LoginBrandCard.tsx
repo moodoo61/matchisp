@@ -12,8 +12,8 @@ import {
 import type { LoginBrandSettings } from '@/features/page_management/types';
 import { usePermissions } from '@/lib/usePermissions';
 import {
+  CompactLogoUpload,
   CopyApiIcon,
-  ImageUploadField,
   TaskCard,
   notifyMutation,
   useToast,
@@ -67,18 +67,33 @@ export function LoginBrandCard() {
     }
   }
 
-  function patch<K extends keyof LoginBrandSettings>(
-    key: K,
-    value: LoginBrandSettings[K],
-  ) {
-    setSettings((prev) => (prev ? { ...prev, [key]: value } : prev));
+  function setUseCustom(next: boolean) {
+    setSettings((prev) => {
+      if (!prev) return prev;
+      if (!next) {
+        return { ...prev, useCustom: false };
+      }
+      return {
+        ...prev,
+        useCustom: true,
+        name: prev.name.trim() || prev.general.brandName,
+        logoUrl: prev.logoUrl.trim() || prev.general.brandLogoUrl,
+      };
+    });
   }
 
-  const previewName = settings?.resolved.name || '—';
-  const previewLogo =
-    settings?.resolved.logoUrl ||
-    settings?.general.brandLogoAbsoluteUrl ||
-    '';
+  const useCustom = !!settings?.useCustom;
+  const nameValue = useCustom
+    ? (settings?.name ?? '')
+    : (settings?.general.brandName ?? '');
+  const logoValue = useCustom
+    ? (settings?.logoUrl ?? '')
+    : (settings?.general.brandLogoUrl ?? '');
+  const logoPreview = useCustom
+    ? settings?.logoAbsoluteUrl || settings?.logoUrl || ''
+    : settings?.general.brandLogoAbsoluteUrl ||
+      settings?.general.brandLogoUrl ||
+      '';
 
   return (
     <>
@@ -87,99 +102,87 @@ export function LoginBrandCard() {
         title="العلامة"
         actions={<CopyApiIcon path={PUBLIC_LOGIN_ENDPOINTS.brand} />}
       >
-        <p className="muted" style={{ marginBottom: 12 }}>
-          الاسم والشعار يظهران في صفحة تسجيل الدخول على الراوتر. الافتراضي من{' '}
-          <Link href="/settings/general">إعدادات العلامة</Link>، مع إمكانية
-          تخصيص مختلف لهذه الصفحة فقط.
-        </p>
-
         {!settings ? (
           <p className="muted">جاري التحميل…</p>
         ) : (
-          <form className="form" onSubmit={submit}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                marginBottom: 12,
-              }}
-            >
-              {previewLogo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={previewLogo}
-                  alt=""
-                  className="table-thumb"
-                  style={{ width: 48, height: 48, objectFit: 'contain' }}
+          <form className="login-brand-form" onSubmit={submit}>
+            <div className="login-brand-source">
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={useCustom}
+                  onChange={(e) => setUseCustom(e.target.checked)}
+                  disabled={!canUpdate || busy}
                 />
-              ) : (
-                <span className="muted">لا يوجد شعار</span>
-              )}
-              <div>
-                <strong>{previewName}</strong>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  {settings.resolved.source === 'custom'
-                    ? 'تخصيص صفحة الدخول'
-                    : 'من الإعدادات العامة'}
-                </div>
-              </div>
+                تخصيص مستقل
+              </label>
+              {!useCustom ? (
+                <Link href="/settings/general" className="login-brand-link">
+                  الإعدادات العامة
+                </Link>
+              ) : null}
             </div>
 
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={settings.useCustom}
-                onChange={(e) => patch('useCustom', e.target.checked)}
-                disabled={!canUpdate}
-              />
-              تخصيص مختلف لصفحة تسجيل الدخول
-            </label>
-
-            {!settings.useCustom ? (
-              <p className="muted" style={{ marginTop: 8 }}>
-                يُستخدم اسم العلامة وشعارها من الإعدادات العامة. عدّلهما من{' '}
-                <Link href="/settings/general">الإعدادات ← عامة</Link>.
-              </p>
-            ) : (
-              <>
-                <label>
-                  اسم العلامة
-                  <input
-                    value={settings.name}
-                    onChange={(e) => patch('name', e.target.value)}
-                    maxLength={120}
-                    placeholder={
-                      settings.general.brandName || 'اسم يظهر على الصفحة'
+            <div className="login-brand-fields">
+              <label className="login-brand-logo-field">
+                الشعار
+                {useCustom && canUpdate ? (
+                  <CompactLogoUpload
+                    value={logoValue}
+                    previewUrl={logoPreview}
+                    disabled={busy}
+                    onUploaded={(url) =>
+                      setSettings((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              logoUrl: url,
+                              logoAbsoluteUrl: url,
+                            }
+                          : prev,
+                      )
                     }
-                    disabled={!canUpdate}
-                  />
-                </label>
-                <label>
-                  شعار العلامة
-                  <ImageUploadField
-                    value={settings.logoUrl}
-                    onChange={(url) => patch('logoUrl', url)}
-                    required={false}
                     onUpload={async (file) => {
                       const res = await uploadLoginBrandFile(file);
                       return res.logoUrl;
                     }}
                   />
-                </label>
-                <p className="muted" style={{ fontSize: 12 }}>
-                  إن تُرك الاسم أو الشعار فارغاً يُكمَل من الإعدادات العامة.
-                </p>
-              </>
-            )}
+                ) : logoPreview ? (
+                  <span className="general-logo-box">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={logoPreview}
+                      alt=""
+                      className="general-logo-thumb"
+                    />
+                  </span>
+                ) : (
+                  <span className="muted">لا يوجد شعار</span>
+                )}
+              </label>
 
-            {canUpdate ? (
-              <div className="form-actions">
-                <button className="btn" type="submit" disabled={busy}>
-                  حفظ
-                </button>
+              <div className="login-brand-name-field">
+                <span>الاسم</span>
+                <div className="login-brand-name-row">
+                  <input
+                    type="text"
+                    value={nameValue}
+                    onChange={(e) =>
+                      setSettings((prev) =>
+                        prev ? { ...prev, name: e.target.value } : prev,
+                      )
+                    }
+                    maxLength={120}
+                    disabled={!canUpdate || !useCustom || busy}
+                  />
+                  {canUpdate ? (
+                    <button className="btn" type="submit" disabled={busy}>
+                      حفظ
+                    </button>
+                  ) : null}
+                </div>
               </div>
-            ) : null}
+            </div>
           </form>
         )}
       </TaskCard>

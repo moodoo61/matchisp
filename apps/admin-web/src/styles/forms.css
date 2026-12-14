@@ -6,7 +6,11 @@
 }
 
 .form.form-wide {
-  max-width: 640px;
+  max-width: 720px;
+}
+
+.form.form-full {
+  max-width: none;
 }
 
 .form-grid-2 {

@@ -68,6 +68,7 @@ export function LoginContactsCard() {
     {
       key: 'type',
       header: 'النوع',
+      hideOnMobile: true,
       render: (row) => typeLabel(row.contactType),
     },
     {
@@ -78,16 +79,19 @@ export function LoginContactsCard() {
     {
       key: 'value',
       header: 'القيمة',
+      hideOnMobile: true,
       render: (row) => row.value,
     },
     {
       key: 'notes',
       header: 'ملاحظات',
+      hideOnMobile: true,
       render: (row) => row.notes || '—',
     },
     {
       key: 'order',
       header: 'الترتيب',
+      hideOnMobile: true,
       render: (row) => row.sortOrder,
     },
     {
@@ -197,7 +201,12 @@ export function LoginContactsCard() {
         }
       >
         {items.length ? (
-          <DataTable columns={columns} rows={items} rowKey={(r) => r.id} />
+          <DataTable
+            compact
+            columns={columns}
+            rows={items}
+            rowKey={(r) => r.id}
+          />
         ) : (
           <p className="muted">لا توجد طرق تواصل بعد.</p>
         )}

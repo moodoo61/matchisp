@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { toAbsolutePublicUrl } from '../../../../common/public-asset-url';
 import { PrismaLiveService } from '../../../../database/database.module';
 import { AuditService } from '../../../audit/audit.service';
 import { CreateSportMatchDto } from '../dto/create-sport-match.dto';
@@ -91,13 +92,13 @@ export class SportMatchesService {
             id: row.homeTeam.id,
             name: row.homeTeam.name,
             type: row.homeTeam.type,
-            logoUrl: row.homeTeam.logoUrl,
+            logoUrl: toAbsolutePublicUrl(row.homeTeam.logoUrl) || null,
           },
           awayTeam: {
             id: row.awayTeam.id,
             name: row.awayTeam.name,
             type: row.awayTeam.type,
-            logoUrl: row.awayTeam.logoUrl,
+            logoUrl: toAbsolutePublicUrl(row.awayTeam.logoUrl) || null,
           },
           channel: primary,
           channels: resolved,

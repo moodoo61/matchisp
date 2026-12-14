@@ -107,6 +107,10 @@ export const PERMISSIONS = {
   PAGE_MORE_STORY_DELETE: 'page_management.more_page.story:delete',
   PAGE_MORE_STORY_TOGGLE: 'page_management.more_page.story:toggle',
 
+  PAGE_ANDROID_PUSH_READ: 'page_management.android_push:read',
+  PAGE_ANDROID_PUSH_MANAGE: 'page_management.android_push:manage',
+  PAGE_ANDROID_PUSH_CREATE: 'page_management.android_push:create',
+
   /** اختصار: أي عرض ضمن البث المباشر */
   LIVE_READ: 'live:read',
   /** اختصار: أي تعديل يدوي ضمن البث المباشر */
@@ -154,22 +158,6 @@ export const PERMISSIONS = {
   PARTNERS_CREATE: 'partners:create',
   PARTNERS_UPDATE: 'partners:update',
   PARTNERS_DELETE: 'partners:delete',
-
-  /** الصيانة — بلاغات وأوامر عمل ميدانية */
-  MAINTENANCE_READ: 'maintenance:read',
-  MAINTENANCE_REQUEST_CREATE: 'maintenance.request:create',
-  MAINTENANCE_TRIAGE: 'maintenance:triage',
-  MAINTENANCE_DISPATCH: 'maintenance:dispatch',
-  MAINTENANCE_EXECUTE: 'maintenance:execute',
-  MAINTENANCE_PARTS: 'maintenance:parts',
-  MAINTENANCE_SUPERVISE: 'maintenance:supervise',
-  MAINTENANCE_DELETE: 'maintenance:delete',
-
-  /** المخازن — أصناف وأجهزة وتوريد/صرف */
-  INVENTORY_READ: 'inventory:read',
-  INVENTORY_MANAGE: 'inventory:manage',
-  INVENTORY_RECEIVE: 'inventory:receive',
-  INVENTORY_ISSUE: 'inventory:issue',
 
   /** مراقب خدمات — متابعة MistServer / LibreNMS / Asterisk */
   SERVICE_MONITOR_READ: 'service_monitor:read',
@@ -319,6 +307,9 @@ export const PERMISSION_LABELS: Record<PermissionCode, string> = {
   'page_management.more_page.story:update': 'تعديل مقطع قصة',
   'page_management.more_page.story:delete': 'حذف مقطع قصة',
   'page_management.more_page.story:toggle': 'تفعيل/تعطيل مقطع أو تبويب القصة',
+  'page_management.android_push:read': 'عرض إشعارات التطبيق',
+  'page_management.android_push:manage': 'إدارة إشعارات التطبيق (الكل)',
+  'page_management.android_push:create': 'إرسال إشعار للتطبيق',
   'live:read': 'عرض البث المباشر (الكل)',
   'live:manage': 'تعديل البث المباشر (الكل)',
   'live.channels:read': 'عرض قنوات البث',
@@ -348,18 +339,6 @@ export const PERMISSION_LABELS: Record<PermissionCode, string> = {
   'partners:create': 'إضافة وكيل',
   'partners:update': 'تعديل وكيل',
   'partners:delete': 'حذف وكيل',
-  'maintenance:read': 'عرض البلاغات وأوامر العمل (بدون أفعال)',
-  'maintenance.request:create': 'تقديم بلاغ صيانة جديد',
-  'maintenance:triage': 'فرز البلاغات ورفضها وتحويلها لأوامر عمل',
-  'maintenance:dispatch': 'تعيين أوامر العمل على الفنيين',
-  'maintenance:execute': 'قبول/بدء/إنجاز أمر العمل ميدانياً (فني)',
-  'maintenance:parts': 'استلام وطلب قطع الغيار المرتبطة بأمر العمل',
-  'maintenance:supervise': 'مراجعة الإنجاز الميداني وإغلاق/إعادة تنفيذ (مسؤول صيانة)',
-  'maintenance:delete': 'حذف بلاغ مع كل أوامر العمل المرتبطة',
-  'inventory:read': 'عرض المخزن والأرصدة والأجهزة',
-  'inventory:manage': 'إدارة الأصناف والتعديلات المخزنية',
-  'inventory:receive': 'أوامر توريد وإرجاع للمخزن',
-  'inventory:issue': 'أوامر صرف من المخزن',
   'service_monitor:read': 'عرض مراقب الخدمات',
   'service_monitor:manage': 'إدارة مراقب الخدمات (الكل)',
   'service_monitor:update': 'تعديل إعدادات الخدمة المراقبة',
@@ -586,36 +565,6 @@ export function hasPermission(
         userPermissions.includes(PERMISSIONS.COMMS_UPDATE) ||
         userPermissions.includes(PERMISSIONS.COMMS_DELETE)
       );
-    }
-  }
-
-  if (required.startsWith('maintenance')) {
-    // أي صلاحية تشغيلية في الصيانة تتضمن العرض
-    if (
-      required === PERMISSIONS.MAINTENANCE_READ &&
-      (userPermissions.includes(PERMISSIONS.MAINTENANCE_TRIAGE) ||
-        userPermissions.includes(PERMISSIONS.MAINTENANCE_DISPATCH) ||
-        userPermissions.includes(PERMISSIONS.MAINTENANCE_EXECUTE) ||
-        userPermissions.includes(PERMISSIONS.MAINTENANCE_PARTS) ||
-        userPermissions.includes(PERMISSIONS.MAINTENANCE_SUPERVISE) ||
-        userPermissions.includes(PERMISSIONS.MAINTENANCE_DELETE) ||
-        userPermissions.includes(PERMISSIONS.MAINTENANCE_REQUEST_CREATE))
-    ) {
-      return true;
-    }
-    // لا تُوسَّع supervise إلى كل الصلاحيات — تُمنح الحزم عبر الأدوار
-  }
-
-  if (required.startsWith('inventory:')) {
-    if (userPermissions.includes(PERMISSIONS.INVENTORY_MANAGE)) {
-      return true;
-    }
-    if (
-      required === PERMISSIONS.INVENTORY_READ &&
-      (userPermissions.includes(PERMISSIONS.INVENTORY_RECEIVE) ||
-        userPermissions.includes(PERMISSIONS.INVENTORY_ISSUE))
-    ) {
-      return true;
     }
   }
 

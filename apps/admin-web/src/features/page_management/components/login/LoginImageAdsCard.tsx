@@ -67,6 +67,7 @@ export function LoginImageAdsCard() {
     {
       key: 'order',
       header: 'الترتيب',
+      hideOnMobile: true,
       render: (row) => row.sortOrder,
     },
     {
@@ -175,7 +176,12 @@ export function LoginImageAdsCard() {
           </>
         }
       >
-        <DataTable columns={columns} rows={items} rowKey={(r) => r.id} />
+        <DataTable
+          compact
+          columns={columns}
+          rows={items}
+          rowKey={(r) => r.id}
+        />
       </TaskCard>
       {canCreate || canUpdate ? (
         <LoginImageAdModal

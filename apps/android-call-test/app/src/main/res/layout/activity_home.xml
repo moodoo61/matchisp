@@ -17,14 +17,14 @@
         android:gravity="center"
         android:orientation="vertical"
         android:paddingStart="16dp"
-        android:paddingTop="52dp"
+        android:paddingTop="32dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="10dp">
 
         <ImageView
             android:id="@+id/brandLogo"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:contentDescription="@string/app_name"
             android:scaleType="centerCrop" />
 
@@ -32,30 +32,21 @@
             android:id="@+id/brandName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:text="إتصال يصنع الفرق"
-            android:textColor="#E0F2FE"
-            android:textSize="14sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="متصل بنجاح"
+            android:text="إتصال يصنع الفرق"
             android:textColor="#FFFFFF"
-            android:textSize="22sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:gravity="center"
-            android:text="أنترنت آمن لك و لعائلتك"
+            android:text="متصل بنجاح"
             android:textColor="#E0F2FE"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <ScrollView
@@ -298,9 +289,10 @@
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:backgroundTint="#EF4444"
-                    android:text="تسجيل الخروج"
+                    android:maxLines="2"
+                    android:text="تبديل مستخدم / كرت"
                     android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
 
                 <Button
                     android:id="@+id/btnDisconnectKeep"
@@ -313,15 +305,6 @@
                     android:textColor="#FFFFFF"
                     android:textSize="12sp" />
             </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:text="«تسجيل الخروج» يمسح بيانات الدخول المحفوظة — «قطع الاتصال» يبقيها لدخول أسرع لاحقاً"
-                android:textColor="#64748B"
-                android:textSize="11sp" />
         </LinearLayout>
     </ScrollView>
 

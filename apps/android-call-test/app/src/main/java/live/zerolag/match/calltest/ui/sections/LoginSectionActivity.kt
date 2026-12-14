@@ -9,9 +9,12 @@ import live.zerolag.match.calltest.R
 import live.zerolag.match.calltest.content.LoginContentStore
 import live.zerolag.match.calltest.ui.RtlActivity
 import live.zerolag.match.calltest.ui.contact.ContactPanel
+import live.zerolag.match.calltest.status.SessionNotify
 import live.zerolag.match.calltest.ui.login.LoginTabs
+import live.zerolag.match.calltest.ui.logs.LogsPanel
 import live.zerolag.match.calltest.ui.pricing.PricingPanel
 import live.zerolag.match.calltest.ui.sales.SalesAgentsPanel
+import live.zerolag.match.calltest.ui.settings.SettingsPanel
 import live.zerolag.match.calltest.ui.widget.ServiceCards
 
 /** صفحة قسم من تبويبات الدخول */
@@ -47,6 +50,8 @@ class LoginSectionActivity : RtlActivity() {
             LoginTabs.PRICING -> "باقات الإنترنت"
             LoginTabs.SALES -> "نقاط المبيعات"
             LoginTabs.CONTACT -> "تواصل معنا"
+            LoginTabs.LOGS -> "سجل التشخيص"
+            LoginTabs.SETTINGS -> "الضبط"
             else -> "خدمات مجانية"
         }
         panel.removeAllViews()
@@ -55,8 +60,19 @@ class LoginSectionActivity : RtlActivity() {
             LoginTabs.PRICING -> PricingPanel.show(this, panel, content.packages)
             LoginTabs.SALES -> SalesAgentsPanel.show(this, panel, LoginContentStore.api, content.agents)
             LoginTabs.CONTACT -> ContactPanel.show(this, panel, content.contacts)
+            LoginTabs.LOGS -> LogsPanel.show(this, panel)
+            LoginTabs.SETTINGS -> SettingsPanel.show(this, panel)
             else -> ServiceCards.bind(this, panel, content.services)
         }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == SessionNotify.PERM_REQ) SessionNotify.sync(this)
     }
 
     companion object {

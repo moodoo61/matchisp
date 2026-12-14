@@ -1,5 +1,7 @@
 package live.zerolag.match.calltest.hotspot
 
+import live.zerolag.match.calltest.secure.L2tpSettings
+
 /**
  * ملف على الراوتر: http://&lt;gateway&gt;/match-config.json
  * يميّز شبكة Match ويمدّ التطبيق بـ apiBase.
@@ -11,7 +13,13 @@ data class MatchConfig(
     val apiBase: String,
     val adminBase: String,
     val hotspotHost: String = "",
+    val l2tpHost: String = "",
+    val l2tpPort: Int = 1701,
 ) {
+    fun l2tpSettings() = L2tpSettings(
+        host = L2tpSettings.parseHost(l2tpHost),
+        port = if (l2tpPort in 1..65535) l2tpPort else 1701,
+    )
     val isMatch: Boolean get() = service.equals("match", ignoreCase = true) && apiBase.isNotBlank()
 
     fun hotspotBase(): String? {

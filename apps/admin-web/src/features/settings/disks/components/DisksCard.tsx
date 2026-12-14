@@ -129,15 +129,15 @@ export function DisksCard() {
         {data?.mounts.length ? (
           <section className="disk-mounts">
             <h3 className="disk-mounts-title">نقاط التركيب النشطة</h3>
-            <div className="table-wrap">
-              <table className="table disk-mounts-table">
+            <div className="table-wrap table-wrap-compact">
+              <table className="table table-compact disk-mounts-table">
                 <thead>
                   <tr>
                     <th>المسار</th>
-                    <th>الجهاز</th>
-                    <th>النوع</th>
-                    <th>المستخدم</th>
-                    <th>المتاح</th>
+                    <th className="col-hide-sm">الجهاز</th>
+                    <th className="col-hide-sm">النوع</th>
+                    <th className="col-hide-sm">المستخدم</th>
+                    <th className="col-hide-sm">المتاح</th>
                     <th>الإجمالي</th>
                     <th>النسبة</th>
                   </tr>
@@ -150,22 +150,22 @@ export function DisksCard() {
                           {m.mountpoint}
                         </span>
                       </td>
-                      <td>
+                      <td className="col-hide-sm">
                         <span className="disk-mono" dir="ltr">
                           {m.filesystem}
                         </span>
                       </td>
-                      <td>
+                      <td className="col-hide-sm">
                         <span className="disk-mono" dir="ltr">
                           {m.fstype}
                         </span>
                       </td>
-                      <td className="disk-col-num">
+                      <td className="disk-col-num col-hide-sm">
                         <span className="disk-mono" dir="ltr">
                           {formatBytes(m.usedBytes)}
                         </span>
                       </td>
-                      <td className="disk-col-num">
+                      <td className="disk-col-num col-hide-sm">
                         <span className="disk-mono" dir="ltr">
                           {formatBytes(m.availBytes)}
                         </span>

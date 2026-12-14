@@ -8,7 +8,12 @@ import {
 } from '@/features/live/viewing_reports/api';
 import type { ViewingReportsSettings } from '@/features/live/viewing_reports/types';
 import { usePermissions } from '@/lib/usePermissions';
-import { CardEnableToggle, notifyMutation, useToast } from '@/shared/ui';
+import {
+  CardEnableToggle,
+  IconChart,
+  notifyMutation,
+  useToast,
+} from '@/shared/ui';
 
 const EMPTY: ViewingReportsSettings = {
   enabled: false,
@@ -67,24 +72,30 @@ export function ViewingReportsEnableRow() {
 
   return (
     <div className="viewing-settings-row">
-      <span className="viewing-settings-label">تقارير المشاهدة</span>
-      <span className="viewing-settings-meta">
-        {loaded
-          ? form.enabled
-            ? 'تسجيل جلسات USER_END'
-            : 'معطّلة'
-          : '…'}
+      <span className="viewing-settings-label">
+        <span className="viewing-settings-icon" aria-hidden>
+          <IconChart />
+        </span>
+        تقارير المشاهدة
       </span>
+      <span className="viewing-settings-meta" />
       <div className="viewing-settings-actions">
-        {canUpdate ? (
-          <CardEnableToggle
-            enabled={form.enabled}
-            busy={busy || !loaded}
-            onToggle={() => void toggleEnabled()}
-          />
-        ) : (
-          <span className="muted">{form.enabled ? 'مفعّل' : 'معطّل'}</span>
-        )}
+        <span className="viewing-settings-action-slot">
+          {canUpdate ? (
+            <CardEnableToggle
+              enabled={form.enabled}
+              busy={busy || !loaded}
+              onToggle={() => void toggleEnabled()}
+            />
+          ) : (
+            <span className="muted">
+              {loaded ? (form.enabled ? 'مفعّل' : 'معطّل') : '…'}
+            </span>
+          )}
+        </span>
+        <span className="viewing-settings-action-slot">
+          <span className="viewing-settings-action-placeholder" />
+        </span>
       </div>
     </div>
   );

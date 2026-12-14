@@ -18,9 +18,11 @@ export type NavItem = {
 
 type Props = {
   items: NavItem[];
+  /** يُستدعى عند اختيار رابط — لإغلاق درج الموبايل */
+  onNavigate?: () => void;
 };
 
-export function SidebarNav({ items }: Props) {
+export function SidebarNav({ items, onNavigate }: Props) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -81,6 +83,7 @@ export function SidebarNav({ items }: Props) {
               key={item.href}
               href={item.href}
               className={active ? 'active' : undefined}
+              onClick={() => onNavigate?.()}
             >
               {item.label}
             </Link>
@@ -122,6 +125,7 @@ export function SidebarNav({ items }: Props) {
                       key={child.href}
                       href={child.href}
                       className={active ? 'active' : undefined}
+                      onClick={() => onNavigate?.()}
                     >
                       {child.label}
                     </Link>

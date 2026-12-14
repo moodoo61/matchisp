@@ -48,6 +48,7 @@ class HotspotSessionClient {
         password: String,
         domain: String,
         dst: String = "",
+        remember: Boolean = false,
     ): Result<MikroTikStatus> = withContext(Dispatchers.IO) {
         runCatching {
             val bytes = HotspotHttp.get(gateway.loginUrl)
@@ -65,6 +66,7 @@ class HotspotSessionClient {
                     .add("dst", dst.ifBlank { ctx.linkOrig.orEmpty() })
                     .add("popup", "true")
                 if (domain.isNotBlank()) form.add("domain", domain)
+                if (remember) form.add("cookie", "yes")
                 val req = Request.Builder()
                     .url(action)
                     .post(form.build())
@@ -72,21 +74,15 @@ class HotspotSessionClient {
                     .header("Referer", gateway.loginUrl)
                     .build()
                 HotspotHttp.client.newCall(req).execute().use { resp ->
-                    val bodyBytes = resp.body?.bytes() ?: byteArrayOf()
-                    val bodyUtf8 = String(bodyBytes, Charsets.UTF_8)
-                    if (looksLoggedIn(bodyUtf8)) return true to ""
-                    val apiAfter = runCatching { HotspotHttp.getUtf8("${gateway.baseUrl}/api.json") }.getOrNull()
-                    val captive = apiAfter?.let { MatchNetworkProbe.parseCaptive(it) }
-                    if (captive != null && !captive.captive) return true to ""
-                    val msg = extractError(bodyUtf8)
-                        ?: runCatching { extractError(HotspotHttp.getUtf8(gateway.loginUrl)) }.getOrNull()
-                        ?: "فشل تسجيل الدخول"
-                    return false to msg
+                    resp.body?.bytes()
                 }
+                val seen = awaitSession(gateway)
+                if (seen != null) return true to ""
+                val loginPage = runCatching { HotspotHttp.getUtf8(gateway.loginUrl) }.getOrNull().orEmpty()
+                val msg = extractError(loginPage) ?: "فشل تسجيل الدخول"
+                return false to msg
             }
 
-            // كروت بلا كلمة مرور: الصفحة ترسل PAP فارغاً (السجل: Access-Accept)
-            // كلمة مرور + CHAP: hexMD5 بعد فك \octal كما في المتصفح
             val attempts = mutableListOf<String>()
             if (password.isEmpty()) {
                 attempts += password
@@ -143,6 +139,26 @@ class HotspotSessionClient {
             )
         }
 
+        fun isRealUser(value: String?): Boolean {
+            val v = value?.trim().orEmpty()
+            return v.isNotEmpty() && !v.startsWith("$(") && v != "---" && v != "none"
+        }
+
+        fun awaitSession(gateway: GatewayResolver.Result): String? {
+            repeat(5) { attempt ->
+                val api = runCatching { HotspotHttp.getUtf8("${gateway.baseUrl}/api.json") }.getOrNull()
+                val status = runCatching { HotspotHttp.getUtf8(gateway.statusUrl) }.getOrNull()
+                val captive = api?.let { MatchNetworkProbe.parseCaptive(it) }
+                val user = listOf(
+                    api?.let { StatusFieldsParser.parseApiJson(it)?.username },
+                    status?.let { extractUsername(it) },
+                ).firstOrNull { isRealUser(it) }
+                if (captive?.captive == false || user != null) return user ?: ""
+                if (attempt < 4) Thread.sleep(450)
+            }
+            return null
+        }
+
         fun looksLoggedIn(html: String): Boolean {
             if (html.isBlank()) return false
             val lower = html.lowercase()
@@ -162,20 +178,18 @@ class HotspotSessionClient {
             Regex(
                 """id=["']currentUsername["'][^>]*value=["']([^"']*)["']""",
                 RegexOption.IGNORE_CASE,
-            ).find(html)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("\$(") }?.let { return it }
+            ).find(html)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("$(") }?.let { return it }
 
             Regex(
                 """id=["']usernameDisplay["'][^>]*>([^<]+)""",
                 RegexOption.IGNORE_CASE,
-            ).find(html)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("\$(") }?.let { return it }
+            ).find(html)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("$(") }?.let { return it }
 
-            Regex(
-                """MATCH_STATUS\|([^|]*)\|""",
-            ).find(html)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("\$(") }?.let { return it }
+            Regex("""MATCH_STATUS\|([^|]*)\|""")
+                .find(html)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("$(") }?.let { return it }
 
-            Regex(
-                """"username"\s*:\s*"([^"]+)"""",
-            ).find(html)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("\$(") }?.let { return it }
+            Regex(""""username"\s*:\s*"([^"]+)"""")
+                .find(html)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("$(") }?.let { return it }
 
             return null
         }
@@ -234,7 +248,7 @@ class HotspotSessionClient {
                 RegexOption.IGNORE_CASE,
             ).find(html)?.groupValues?.getOrNull(1)?.trim()
             val cleaned = when {
-                !raw.isNullOrBlank() && !raw.contains("\$(") -> decodeEntities(raw)
+                !raw.isNullOrBlank() && !raw.contains("$(") -> decodeEntities(raw)
                 else -> null
             }
             if (!cleaned.isNullOrBlank()) return translateMikroTik(cleaned)

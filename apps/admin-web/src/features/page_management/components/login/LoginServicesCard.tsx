@@ -71,6 +71,7 @@ export function LoginServicesCard() {
     {
       key: 'link',
       header: 'الرابط',
+      hideOnMobile: true,
       render: (row) => (
         <span className="link-cell" title={row.linkUrl}>
           {row.linkUrl}
@@ -80,6 +81,7 @@ export function LoginServicesCard() {
     {
       key: 'order',
       header: 'الترتيب',
+      hideOnMobile: true,
       render: (row) => row.sortOrder,
     },
     {
@@ -186,6 +188,7 @@ export function LoginServicesCard() {
         }
       >
         <DataTable
+          compact
           columns={columns}
           rows={items}
           rowKey={(r) => r.id}

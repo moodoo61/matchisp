@@ -58,7 +58,8 @@ export function IconToggle(props: IconProps) {
   return (
     <svg {...base(props)}>
       <rect x="2" y="7" width="20" height="10" rx="5" />
-      <circle cx="9" cy="12" r="3" />
+      {/* دائرة في الوسط حتى تتوسّط الأيقونة داخل الزر */}
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }
@@ -207,6 +208,124 @@ export function IconInfo(props: IconProps) {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 10v6" />
       <path d="M12 7h.01" />
+    </svg>
+  );
+}
+
+/** قائمة (hamburger) */
+export function IconMenu(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 7h16" />
+      <path d="M4 12h16" />
+      <path d="M4 17h16" />
+    </svg>
+  );
+}
+
+/** إغلاق */
+export function IconClose(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 6l12 12" />
+      <path d="M18 6l-12 12" />
+    </svg>
+  );
+}
+
+/** صفحة / شاشة */
+export function IconMonitor(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="2" y="4" width="20" height="14" rx="2" />
+      <path d="M8 21h8" />
+      <path d="M12 18v3" />
+    </svg>
+  );
+}
+
+/** صورة / شعار */
+export function IconImage(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.8" />
+      <path d="M3 16l5-5 4 4 3-3 6 6" />
+    </svg>
+  );
+}
+
+/** نص / اسم */
+export function IconType(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 6h16" />
+      <path d="M12 6v14" />
+      <path d="M8 20h8" />
+    </svg>
+  );
+}
+
+/** عبارة / سطر نصي */
+export function IconQuote(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 8h10v6H8l-2 3v-3H4V8Z" />
+      <path d="M14 5h6v6h-4l-2 3v-3h0V5Z" opacity="0.55" />
+    </svg>
+  );
+}
+
+/** شارة / وسم */
+export function IconTag(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 12l9-9h7v7l-9 9-7-7Z" />
+      <circle cx="16.5" cy="7.5" r="1.2" />
+    </svg>
+  );
+}
+
+/** جدول / تقويم */
+export function IconCalendar(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+    </svg>
+  );
+}
+
+/** تشغيل */
+export function IconPlay(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 9l6 3-6 3V9Z" />
+    </svg>
+  );
+}
+
+/** حماية / درع */
+export function IconShield(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3Z" />
+    </svg>
+  );
+}
+
+/** تقارير / مخطط */
+export function IconChart(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 19V5" />
+      <path d="M4 19h16" />
+      <path d="M8 16v-5" />
+      <path d="M12 16V8" />
+      <path d="M16 16v-3" />
     </svg>
   );
 }

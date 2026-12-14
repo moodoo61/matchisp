@@ -54,13 +54,6 @@ export const SECTION_DATABASES: readonly SectionDatabaseDef[] = [
     description: 'اشتراكات الشبكات',
   },
   {
-    key: 'maintenance',
-    dbName: 'db_maintenance',
-    envKey: 'DATABASE_URL_MAINTENANCE',
-    label: 'الصيانة',
-    description: 'بلاغات وأوامر العمل الميدانية',
-  },
-  {
     key: 'partners',
     dbName: 'db_partners',
     envKey: 'DATABASE_URL_PARTNERS',
@@ -72,14 +65,7 @@ export const SECTION_DATABASES: readonly SectionDatabaseDef[] = [
     dbName: 'db_tasks',
     envKey: 'DATABASE_URL_TASKS',
     label: 'المهام (مُهمَل)',
-    description: 'قاعدة قديمة فارغة — استُبدلت بالصيانة',
-  },
-  {
-    key: 'inventory',
-    dbName: 'db_inventory',
-    envKey: 'DATABASE_URL_INVENTORY',
-    label: 'المخازن',
-    description: 'أصناف وأجهزة وتوريد/صرف',
+    description: 'قاعدة قديمة فارغة',
   },
   {
     key: 'orders',

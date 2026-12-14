@@ -46,6 +46,7 @@
 .col-actions {
   width: 1%;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 .link-cell {
@@ -58,4 +59,108 @@
   text-align: left;
   color: var(--muted);
   font-size: 0.88rem;
+}
+
+.row-actions {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.row-actions .icon-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  padding: 0;
+}
+
+.row-actions .icon-btn svg {
+  display: block;
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .col-hide-sm {
+    display: none !important;
+  }
+
+  .table-compact,
+  .table-wrap-compact .table {
+    table-layout: fixed;
+    width: 100%;
+    font-size: 0.72rem;
+  }
+
+  .table-compact th,
+  .table-compact td,
+  .table-wrap-compact .table th,
+  .table-wrap-compact .table td {
+    padding: 0.3rem 0.22rem;
+    font-size: inherit;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .table-compact th,
+  .table-wrap-compact .table th {
+    font-size: 0.64rem;
+  }
+
+  .table-compact .col-actions,
+  .table-wrap-compact .col-actions {
+    width: 5rem;
+    overflow: visible;
+  }
+
+  .table-compact .table-thumb,
+  .table-wrap-compact .table-thumb {
+    width: 36px;
+    aspect-ratio: 1;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 6px;
+    padding: 0.12rem;
+    box-sizing: border-box;
+  }
+
+  .table-compact .badge,
+  .table-wrap-compact .badge {
+    font-size: 0.6rem;
+    padding: 0.05rem 0.24rem;
+    min-width: 0;
+  }
+
+  .table-compact .link-cell,
+  .table-wrap-compact .link-cell {
+    max-width: 100%;
+    font-size: 0.68rem;
+  }
+
+  .table-compact .row-actions,
+  .table-wrap-compact .row-actions {
+    direction: ltr;
+    gap: 0.1rem;
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .table-compact .row-actions .icon-btn,
+  .table-wrap-compact .row-actions .icon-btn {
+    width: 1.4rem;
+    height: 1.4rem;
+    min-width: 1.4rem;
+    min-height: 1.4rem;
+  }
+
+  .table-compact .row-actions .icon-btn svg,
+  .table-wrap-compact .row-actions .icon-btn svg {
+    width: 11px;
+    height: 11px;
+  }
 }

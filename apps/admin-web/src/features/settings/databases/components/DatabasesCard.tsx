@@ -185,6 +185,7 @@ export function DatabasesCard() {
     {
       key: 'dbName',
       header: 'القاعدة',
+      hideOnMobile: true,
       render: (row) => (
         <span className="mono" dir="ltr">
           {row.dbName}
@@ -195,6 +196,7 @@ export function DatabasesCard() {
       key: 'size',
       header: 'الحجم',
       className: 'db-num',
+      hideOnMobile: true,
       render: (row) =>
         row.sizeBytes != null ? formatBytes(row.sizeBytes) : '—',
     },
@@ -207,6 +209,7 @@ export function DatabasesCard() {
     {
       key: 'last',
       header: 'آخر نسخة',
+      hideOnMobile: true,
       render: (row) =>
         row.lastBackupAt
           ? new Date(row.lastBackupAt).toLocaleString('ar')
@@ -217,7 +220,7 @@ export function DatabasesCard() {
       header: '',
       className: 'col-actions',
       render: (row) => (
-        <div className="row-actions">
+        <div className="settings-row-actions">
           {canBackup ? (
             <button
               type="button"
@@ -236,11 +239,11 @@ export function DatabasesCard() {
               setOpenKey((prev) => (prev === row.key ? null : row.key))
             }
           >
-            {openKey === row.key ? 'إخفاء النسخ' : 'عرض النسخ'}
+            {openKey === row.key ? 'إخفاء' : 'النسخ'}
           </button>
           {canRestore ? (
             <label className="btn secondary btn-sm db-upload-btn">
-              رفع واستعادة
+              رفع
               <input
                 type="file"
                 accept=".dump"
@@ -277,6 +280,7 @@ export function DatabasesCard() {
     {
       key: 'date',
       header: 'التاريخ',
+      hideOnMobile: true,
       render: (row) => new Date(row.createdAt).toLocaleString('ar'),
     },
     {
@@ -284,7 +288,7 @@ export function DatabasesCard() {
       header: '',
       className: 'col-actions',
       render: (row) => (
-        <div className="row-actions">
+        <div className="settings-row-actions">
           <button
             type="button"
             className="btn secondary btn-sm"
@@ -338,6 +342,7 @@ export function DatabasesCard() {
         ) : null}
         {inventory ? (
           <DataTable
+            compact
             columns={columns}
             rows={inventory.databases}
             rowKey={(r) => r.key}
@@ -354,6 +359,7 @@ export function DatabasesCard() {
             </span>
           </p>
           <DataTable
+            compact
             columns={backupColumns}
             rows={openBackups}
             rowKey={(r) => r.filename}

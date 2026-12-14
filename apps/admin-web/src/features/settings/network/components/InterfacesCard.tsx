@@ -141,7 +141,7 @@ export function InterfacesCard() {
             {row.ifName}
           </strong>
           {row.mac ? (
-            <span className="muted mono" dir="ltr">
+            <span className="muted mono net-mac-hide-sm" dir="ltr">
               {row.mac}
             </span>
           ) : null}
@@ -169,6 +169,7 @@ export function InterfacesCard() {
     {
       key: 'nm',
       header: 'الإدارة',
+      hideOnMobile: true,
       render: (row) => (
         <div className="net-cell-stack">
           <span
@@ -198,6 +199,7 @@ export function InterfacesCard() {
       key: 'mtu',
       header: 'MTU',
       className: 'db-num',
+      hideOnMobile: true,
       render: (row) => row.mtu || '—',
     },
     {
@@ -210,7 +212,7 @@ export function InterfacesCard() {
           <ul className="net-addr-list">
             {v4.map((a) => (
               <li key={a.cidr}>
-                <span className="mono" dir="ltr">
+                <span className="mono" dir="ltr" title={a.cidr}>
                   {a.cidr}
                 </span>
                 {canManage && row.canControl ? (
@@ -238,7 +240,7 @@ export function InterfacesCard() {
           return <span className="muted">محمي</span>;
         }
         return (
-          <div className="row-actions">
+          <div className="settings-row-actions">
             <button
               type="button"
               className="btn secondary btn-sm"
@@ -253,7 +255,7 @@ export function InterfacesCard() {
               disabled={busy}
               onClick={() => setAddTarget(row)}
             >
-              إضافة عنوان
+              عنوان
             </button>
             {row.canAdoptNm ? (
               <button
@@ -263,7 +265,7 @@ export function InterfacesCard() {
                 onClick={() => void adoptNm(row)}
                 title="إنشاء ملف match-* دائم تحت NetworkManager"
               >
-                تحويل لـ NM دائم
+                NM دائم
               </button>
             ) : null}
           </div>
@@ -296,6 +298,7 @@ export function InterfacesCard() {
         {!data && !error ? <p className="muted">جاري القراءة…</p> : null}
         {data ? (
           <DataTable
+            compact
             columns={columns}
             rows={data.interfaces}
             rowKey={(r) => r.ifName}

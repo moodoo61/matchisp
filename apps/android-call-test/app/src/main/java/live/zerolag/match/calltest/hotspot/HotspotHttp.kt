@@ -1,10 +1,7 @@
 package live.zerolag.match.calltest.hotspot
 
 import android.net.Network
-import okhttp3.Cookie
-import okhttp3.CookieJar
 import okhttp3.Dns
-import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.InetAddress
@@ -13,7 +10,7 @@ import javax.net.SocketFactory
 
 /** عميل HTTP على شبكة الواي فاي — ضروري لهوتسبوت MikroTik */
 object HotspotHttp {
-    private val jar = MemoryCookieJar()
+    private val jar = HotspotCookies.jar
     private val lock = Any()
     @Volatile private var bound: Network? = null
     @Volatile private var cached: OkHttpClient = build(null)
@@ -72,20 +69,3 @@ private class WifiDns(private val network: Network) : Dns {
     }
 }
 
-private class MemoryCookieJar : CookieJar {
-    private val lock = Any()
-    private val stored = mutableListOf<Cookie>()
-
-    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
-        synchronized(lock) {
-            cookies.forEach { incoming ->
-                stored.removeAll { it.name == incoming.name && it.domain == incoming.domain && it.path == incoming.path }
-                stored.add(incoming)
-            }
-        }
-    }
-
-    override fun loadForRequest(url: HttpUrl): List<Cookie> = synchronized(lock) {
-        stored.filter { it.matches(url) }
-    }
-}

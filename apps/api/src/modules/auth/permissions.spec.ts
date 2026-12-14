@@ -21,6 +21,8 @@ describe('permissions foundation', () => {
     expect(ALL_PERMISSIONS).toContain(PERMISSIONS.PAGE_LOGIN_PACKAGES_READ);
     expect(ALL_PERMISSIONS).toContain(PERMISSIONS.PAGE_STATUS_SERVICES_MANAGE);
     expect(ALL_PERMISSIONS).toContain(PERMISSIONS.PAGE_SPEED_READ);
+    expect(ALL_PERMISSIONS).toContain(PERMISSIONS.PAGE_ANDROID_PUSH_READ);
+    expect(ALL_PERMISSIONS).toContain(PERMISSIONS.PAGE_ANDROID_PUSH_CREATE);
   });
 
   it('honors section-wide page_management shortcuts', () => {

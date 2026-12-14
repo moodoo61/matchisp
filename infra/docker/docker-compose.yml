@@ -59,9 +59,7 @@ services:
       DATABASE_URL_BREAK: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_break?schema=public
       DATABASE_URL_COMMS: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_comms?schema=public
       DATABASE_URL_MAGAZINE: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_magazine?schema=public
-      DATABASE_URL_MAINTENANCE: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_maintenance?schema=public
       DATABASE_URL_PARTNERS: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_partners?schema=public
-      DATABASE_URL_INVENTORY: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_inventory?schema=public
       DATABASE_URL_ORDERS: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_orders?schema=public
       DATABASE_URL_SUPPORT: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_support?schema=public
       DATABASE_URL_EXPENSES: postgresql://${POSTGRES_USER:-isp}:${POSTGRES_PASSWORD:-isp_secret}@postgres:5432/db_expenses?schema=public

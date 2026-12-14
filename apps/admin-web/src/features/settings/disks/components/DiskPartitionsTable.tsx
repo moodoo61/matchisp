@@ -69,12 +69,14 @@ export function DiskPartitionsTable({
     {
       key: 'type',
       header: 'النوع',
+      hideOnMobile: true,
       render: (row) => diskTypeLabel(row.type),
     },
     {
       key: 'size',
       header: 'الحجم',
       className: 'disk-col-num',
+      hideOnMobile: true,
       render: (row) => (
         <span className="disk-mono" dir="ltr">
           {formatBytes(row.sizeBytes)}
@@ -84,6 +86,7 @@ export function DiskPartitionsTable({
     {
       key: 'fstype',
       header: 'نظام الملفات',
+      hideOnMobile: true,
       render: (row) => (
         <span className="disk-mono" dir="ltr">
           {row.fstype || '—'}
@@ -128,7 +131,7 @@ export function DiskPartitionsTable({
         }
 
         return (
-          <div className="row-actions">
+          <div className="settings-row-actions">
             {canTryMount ? (
               <button
                 type="button"
@@ -160,6 +163,7 @@ export function DiskPartitionsTable({
 
   return (
     <DataTable
+      compact
       columns={columns}
       rows={partitions}
       rowKey={(r) => r.path}

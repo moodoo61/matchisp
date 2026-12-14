@@ -29,7 +29,9 @@ MikroTik يستبدل القوالب تلقائياً. التطبيق يقرأ:
   "name": "Match",
   "apiBase": "http://172.18.1.2:3001",
   "adminBase": "http://172.18.1.2:4010",
-  "hotspotHost": "hotspot.local"
+  "hotspotHost": "hotspot.local",
+  "l2tpHost": "l2tp.local",
+  "l2tpPort": 1701
 }
 ```
 
@@ -65,6 +67,23 @@ MikroTik يستبدل القوالب تلقائياً. التطبيق يقرأ:
 - `clients3.google.com`
 
 التطبيق بعد الدخول يخبر النظام أن الشبكة صالحة ويستقبل إشعار بوابة أندرويد (`CAPTIVE_PORTAL`).
+
+## 4) اتصال آمن L2TP (اختياري — دومين مستقل)
+
+خيار «اتصال آمن» في التطبيق يتصل بخادم L2TP على **دومين غير hotspotHost**، بنفس يوزر/باسورد الكرت أو المشترك (PPP + RADIUS).
+
+على MikroTik:
+
+```
+/ip dns static add name=l2tp.local address=<IP-خادم-L2TP>
+/interface l2tp-server server set enabled=yes use-ipsec=no
+/ppp aaa set use-radius=yes
+/ip hotspot walled-garden ip add action=accept dst-host=l2tp.local protocol=udp dst-port=1701
+```
+
+إن ظهرت رسالة «لم يكتمل تفاوض PPP/IP» فالنفق التحكم وصل؛ السبب ليس غياب IPsec.  
+مفتاح IPsec الداخلي في التطبيق هو `zerolink` ولا يُعرض في الواجهة. إن فعّلت IPsec على الراوتر استخدم نفس السر.  
+الحسابات نفسها تعمل للهوتسبوت وPPP عبر RADIUS.
 
 ## ماذا يفعل التطبيق بعدها
 

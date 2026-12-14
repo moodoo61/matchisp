@@ -251,9 +251,43 @@ function PlayerChrome({
 
   const enterFullscreen = () => {
     const root = rootRef.current;
+    const video = videoRef.current as
+      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+      | null;
     if (!root) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void root.requestFullscreen();
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => void;
+    };
+    const node = root as HTMLElement & {
+      webkitRequestFullscreen?: () => void;
+      webkitRequestFullScreen?: () => void;
+    };
+    const current =
+      document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    if (current) {
+      if (document.exitFullscreen) void document.exitFullscreen();
+      else doc.webkitExitFullscreen?.();
+      return;
+    }
+    const request =
+      node.requestFullscreen?.bind(node) ??
+      node.webkitRequestFullscreen?.bind(node) ??
+      node.webkitRequestFullScreen?.bind(node);
+    if (request) {
+      try {
+        const result = request();
+        if (result && typeof (result as Promise<void>).catch === 'function') {
+          void (result as Promise<void>).catch(() => {
+            video?.webkitEnterFullscreen?.();
+          });
+        }
+      } catch {
+        video?.webkitEnterFullscreen?.();
+      }
+      return;
+    }
+    video?.webkitEnterFullscreen?.();
   };
 
   const togglePip = async () => {

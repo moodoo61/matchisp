@@ -25,6 +25,7 @@ export function NetworkSectionTabs() {
       list.push({
         href: '/settings/network',
         label: 'المنافذ والعنونة',
+        shortLabel: 'منافذ',
         active:
           pathname === '/settings/network' ||
           pathname.startsWith('/settings/network/interfaces'),

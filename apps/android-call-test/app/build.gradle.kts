@@ -11,8 +11,8 @@ android {
         applicationId = "live.zerolag.match.calltest"
         minSdk = 24
         targetSdk = 34
-        versionCode = 26
-        versionName = "2.1.11"
+        versionCode = 45
+        versionName = "2.1.30"
     }
 
     buildTypes {

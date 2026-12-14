@@ -80,16 +80,14 @@ apps/admin-web/src/features/<section>/
 3. حدّث جدول الأقسام في `docs/ARCHITECTURE.md`
 
 ## مثال حدود عابرة للأقسام
-المستخدم موجود في `db_core`. بلاغ صيانة في `db_maintenance` يخزّن `reporterUserId` كنص/UUID **بدون** FK:
+المستخدم موجود في `db_core`. أي سجل في قاعدة قسم آخر يخزّن معرف المستخدم كنص/UUID **بدون** FK:
 
 ```ts
-// modules/maintenance/service/tickets.service.ts
-await this.prismaMaintenance.ticket.create({
+await sectionPrisma.record.create({
   data: {
-    reporterUserId: actorId, // UUID من db_core — بدون relation Prisma عبر DB
-    title: dto.title,
+    actorUserId: actorId, // UUID من db_core — بدون relation Prisma عبر قواعد
   },
 });
 ```
 
-لعرض اسم المبلّغ: اجلب المستخدم من خدمة الفريق/`PrismaCoreService` داخل طبقة الخدمة، لا عبر JOIN بين قواعد.
+لعرض اسم المستخدم: اجلبه من خدمة الفريق/`PrismaCoreService` داخل طبقة الخدمة، لا عبر JOIN بين قواعد.

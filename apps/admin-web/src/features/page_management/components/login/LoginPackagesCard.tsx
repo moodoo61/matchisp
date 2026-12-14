@@ -68,21 +68,25 @@ export function LoginPackagesCard() {
     {
       key: 'time',
       header: 'الوقت',
+      hideOnMobile: true,
       render: (row) => row.time,
     },
     {
       key: 'download',
       header: 'التحميل',
+      hideOnMobile: true,
       render: (row) => row.download,
     },
     {
       key: 'validity',
       header: 'الصلاحية',
+      hideOnMobile: true,
       render: (row) => row.validity,
     },
     {
       key: 'order',
       header: 'الترتيب',
+      hideOnMobile: true,
       render: (row) => row.sortOrder,
     },
     {
@@ -189,6 +193,7 @@ export function LoginPackagesCard() {
         }
       >
         <DataTable
+          compact
           columns={columns}
           rows={items}
           rowKey={(r) => r.id}
